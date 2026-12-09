@@ -6,11 +6,11 @@ By **GrushTom**. The livesub desktop application with caption styling and a tran
 
 ## Quick start
 
-Run `release/CaptionSub Setup 0.5.2.exe` on Windows x64, or keep the entire `release/win-unpacked` directory and launch `CaptionSub.exe`.
+Run `release/CaptionSub Setup 0.5.3.exe` on Windows x64, or keep the entire `release/win-unpacked` directory and launch `CaptionSub.exe`.
 
 1. Select Qwen (small, local) in Settings → Backends: **Qwen3-ASR 0.6B**. CaptionSub reuses the livesub model cache without downloading another copy.
 2. Select microphone or system audio and Start. Use the None translation backend for transcription only (the OBS output then shows just the recognized source line); local translation requires its language models, cloud translation requires API credentials.
-3. Open Settings → Caption style / OBS. Customize font, sizes, colors, stroke, background, line order, visibility, position, width, lines, history and hide delay. Changes save automatically. Typography, colors, stroke and background also apply to the main window and pop-out; placement, history and auto-hide target OBS.
+3. Open Settings → Caption style / OBS. Choose separate main and translation fonts, search installed fonts, and customize sizes, colors, stroke, background, line order, visibility, position, width, lines, history and hide delay. Changes save automatically. Typography, colors, stroke and background also apply to the main window and pop-out; placement, history and auto-hide target OBS.
 4. Copy the OBS URL into an OBS Browser source at 1920 × 1080. The background is transparent. Reopening the source restores the current snapshot; dropped connections reconnect automatically.
 5. Keep CaptionSub running. Stop or Clear removes the OBS captions. The latest started recognition session owns the OBS output.
 

@@ -32,6 +32,6 @@
     overflow-wrap: anywhere;
   }
   .line > span { flex-shrink: 0; }
-  .line.a { font-size: var(--size-a, 36px); color: var(--color-a, #fff); }
-  .line.b { font-size: var(--size-b, 46px); color: var(--color-b, #ffe27a); }
+  .line.a { font-family: var(--font-a, inherit); font-size: var(--size-a, 36px); color: var(--color-a, #fff); }
+  .line.b { font-family: var(--font-b, inherit); font-size: var(--size-b, 46px); color: var(--color-b, #ffe27a); }
   .hide-a .line.a, .hide-b .line.b { display: none; }

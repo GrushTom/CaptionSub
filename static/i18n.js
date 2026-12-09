@@ -10,10 +10,16 @@ export const UI_LANGS = [["en", "English"], ["zh", "简体中文"]];
 const LOCALES = {
   zh: {
     "Caption style / OBS": "字幕样式 / OBS",
-    "Font family": "字体",
+    "Main font": "主字体",
+    "Translation font": "译文字体",
     "System default": "系统默认",
     "Custom…": "自定义…",
     "Font name": "字体名称",
+    "Search fonts": "搜索字体",
+    "Load installed fonts": "读取本机字体",
+    "This browser can't list installed fonts.": "此浏览器无法读取本机字体列表。",
+    "Found {count} installed fonts.": "已读取 {count} 种本机字体。",
+    "Couldn't access installed fonts.": "无法访问本机字体。",
     "Font weight": "字重",
     "Source size": "原文字号",
     "Translation size": "译文字号",

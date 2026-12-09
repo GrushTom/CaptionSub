@@ -356,7 +356,7 @@ function setupSession() {
   // Mic and screen capture for the server's page only.
   ses.setPermissionRequestHandler((wc, permission, callback, details) => {
     const own = isOwnPage(details.requestingUrl ?? "");
-    callback(own && (permission === "media" || permission === "display-capture" || permission === "clipboard-sanitized-write"));
+    callback(own && (permission === "media" || permission === "display-capture" || permission === "clipboard-sanitized-write" || permission === "local-fonts"));
   });
   // Only the audio is used, but Chromium wants a video source: the page
   // itself, which needs no screen-recording permission (a screen would).

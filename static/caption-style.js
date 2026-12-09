@@ -21,8 +21,13 @@ function strokeShadow(width, color) {
 function applyStyle(s) {
   style = s;
   const set = (k, v) => root.style.setProperty(k, v);
-  if (s.fontFamily) set('--font', `${s.fontFamily}, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`);
-  else root.style.removeProperty('--font');
+  const fontStack = (name) => {
+    if (name === "system-ui") return `system-ui, "PingFang SC", "Microsoft YaHei", sans-serif`;
+    const family = String(name || "Microsoft YaHei").replace(/\\/g, "\\\\").replace(/"/g, "\\\"");
+    return `"${family}", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif`;
+  };
+  set('--font-a', fontStack(s.fontFamilyA || s.fontFamily));
+  set('--font-b', fontStack(s.fontFamilyB || s.fontFamilyA || s.fontFamily));
   set('--weight', s.fontWeight);
   set('--size-a', `${s.sizeA}px`);
   set('--size-b', `${s.sizeB}px`);

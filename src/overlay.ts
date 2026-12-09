@@ -5,18 +5,25 @@ import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ROOT } from "./config.js";
 
-const defaults = {fontFamily:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,maxLines:2,maxWidthPct:90,bottomOffset:60,vPos:"bottom",align:"center",showA:true,showB:true,layout:"a-top",historyLines:0,hideAfterSec:8};
+const defaults = {fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,maxLines:2,maxWidthPct:90,bottomOffset:60,vPos:"bottom",align:"center",showA:true,showB:true,layout:"a-top",historyLines:0,hideAfterSec:8};
 type Style = typeof defaults;
 const ranges: Record<string, [number,number]> = {fontWeight:[100,900],sizeA:[12,160],sizeB:[12,160],strokeWidth:[0,8],bgOpacity:[0,1],maxLines:[1,10],maxWidthPct:[10,100],bottomOffset:[0,1000],historyLines:[0,5],hideAfterSec:[0,120]};
 function validate(raw: unknown): Style {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("invalid style");
   const s = {...defaults};
+  const legacyFont = (raw as Record<string, unknown>).fontFamily;
+  if (legacyFont !== undefined) {
+    if (typeof legacyFont !== "string" || legacyFont.length > 100 || /[\u0000-\u001f\u007f;{}<>]/.test(legacyFont)) throw Error("invalid font");
+    s.fontFamilyA = legacyFont;
+    s.fontFamilyB = legacyFont;
+  }
   for (const [key,value] of Object.entries(raw)) {
+    if (key === "fontFamily") continue;
     if (!(key in defaults)) throw Error("unknown style field");
     if (key in ranges) {const [min,max]=ranges[key]; if(typeof value!=="number" || !Number.isFinite(value) || value<min || value>max) throw Error("invalid number");}
     else if (key.startsWith("show")) {if(typeof value!=="boolean") throw Error("invalid visibility");}
     else if (["colorA","colorB","strokeColor","bgColor"].includes(key)) {if(typeof value!=="string" || !/^#[a-f0-9]{6}$/i.test(value)) throw Error("invalid color");}
-    else if (key==="fontFamily") {if(typeof value!=="string" || value.length>100 || /[;{}<>]/.test(value)) throw Error("invalid font");}
+    else if (key==="fontFamilyA" || key==="fontFamilyB") {if(typeof value!=="string" || value.length>100 || /[\u0000-\u001f\u007f;{}<>]/.test(value)) throw Error("invalid font");}
     else {const choices: Record<string,string[]>={vPos:["top","bottom"],align:["left","center","right"],layout:["a-top","b-top"]};if(!choices[key]?.includes(String(value))) throw Error("invalid option");}
     Object.assign(s,{[key]:value});
   }
