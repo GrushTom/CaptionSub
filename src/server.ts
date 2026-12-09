@@ -429,7 +429,8 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
   const wantDevice = String(cfg.qwen_device ?? "cpu");
   const qwenDevice = qwenDevices().find((d) => d.name.toLowerCase() === wantDevice.toLowerCase())?.name ?? "cpu";
 
-  const publishCaption = overlay.session();
+  // Transcript-only sessions have no second line; the overlay renders just src.
+  const publishCaption = overlay.session(translateBackend !== "none");
   const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
 
   // Flush any audio that arrived before the pipeline existed, then run.

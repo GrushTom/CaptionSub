@@ -34,7 +34,11 @@ try{
  reloaded.overlay.handle({method:'GET'},{writeHead(){},end(body){persisted=JSON.parse(body);}},'/api/overlay');
  assert.equal(persisted.style.sizeA,42);
  assert.equal(persisted.path,config.path);
+ // Transcript-only session: no translation text, and the one-line flag.
+ emit=overlay.session(false);emit({type:'transcript',sid:0,text:'source only'});emit({type:'translation_revision',sid:0,rev:1});emit({type:'translation_done',sid:0,rev:1,ok:true});
+ let plain=await snapshot();assert.equal(plain.translate,false);assert.equal(plain.segments[0].dst,'');
+ emit=overlay.session();assert.equal((await snapshot()).translate,true);
  assert.equal((await fetch(base+'/api/overlay',{method:'POST',body:'{}'})).status,415);
  emit({type:'clear'});assert.equal((await snapshot()).segments.length,0);
- console.log('PASS: OBS token, snapshots/reconnect, transcript deltas/replacements, revision success/failure, stale sessions, bounded history, style validation and clear');
+ console.log('PASS: OBS token, snapshots/reconnect, transcript deltas/replacements, revision success/failure, stale sessions, bounded history, style validation, transcript-only flag and clear');
 }finally{server.closeAllConnections();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

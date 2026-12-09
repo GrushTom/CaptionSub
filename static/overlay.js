@@ -5,11 +5,14 @@ function render(data) {
   clearTimeout(timer);
   applyCaptionStyle(document.documentElement,stage,data.style);
   stage.replaceChildren();
+  // Transcript-only sessions have no translation: the live source is the
+  // whole caption, and an empty .b line would only add a gap.
+  const kinds=data.translate===false?["a"]:["a","b"];
   for(const s of data.segments.slice(-(1+Math.floor(data.style.historyLines)))) {
     const card=document.createElement("div");card.className="seg";
-    for(const [kind,text] of [["a",s.src],["b",s.dst]]) {
+    for(const kind of kinds) {
       const line=document.createElement("div");line.className=`line ${kind}`;
-      const span=document.createElement("span");span.textContent=text;line.append(span);card.append(line);
+      const span=document.createElement("span");span.textContent=kind==="a"?s.src:s.dst;line.append(span);card.append(line);
     }
     stage.append(card);
   }

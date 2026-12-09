@@ -28,9 +28,9 @@ try {const saved=JSON.parse(readFileSync(file,"utf8"));style=validate(saved.styl
 function save() {mkdirSync(ROOT,{recursive:true});writeFileSync(file+".tmp",JSON.stringify({style,token},null,2));renameSync(file+".tmp",file);}
 save();
 type Segment = {id:number,src:string,dst:string,rev:number,pending:string|null};
-let segments: Segment[]=[], touched=0, generation=0;
+let segments: Segment[]=[], touched=0, generation=0, translate=true;
 const clients=new Set<ServerResponse>();
-const snapshot=()=>({style,segments,touched});
+const snapshot=()=>({style,segments,touched,translate});
 function send(res:ServerResponse) {if(res.writableLength>262144) {res.destroy();clients.delete(res);return;}res.write(`data: ${JSON.stringify(snapshot())}\n\n`);}
 function broadcast(){for(const res of clients) send(res);}
 function publish(e:Record<string,unknown>) {
@@ -51,7 +51,9 @@ function publish(e:Record<string,unknown>) {
 }
 function json(res:ServerResponse,status:number,data:unknown){res.writeHead(status,{"Content-Type":"application/json","Cache-Control":"no-store"});res.end(JSON.stringify(data));}
 export const overlay={
-  session(){const mine=++generation;publish({type:"clear"});return (e:Record<string,unknown>)=>{if(mine===generation)publish(e);};},
+  // translateLine=false: the session has no translation; the client renders
+  // one source line instead of an empty second line.
+  session(translateLine=true){translate=translateLine;const mine=++generation;publish({type:"clear"});return (e:Record<string,unknown>)=>{if(mine===generation)publish(e);};},
   handle(req:IncomingMessage,res:ServerResponse,path:string):boolean {
     if(path==="/overlay/events" && req.method==="GET"){
       const got=Buffer.from(new URL(req.url!,"http://localhost").searchParams.get("token")??"");const want=Buffer.from(token);

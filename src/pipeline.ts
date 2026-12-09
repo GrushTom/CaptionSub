@@ -293,7 +293,9 @@ export class Pipeline {
       const route = mtRoute(this.mtSource, this.mtTarget);
       if (route?.length) this.mtEngine(route);
     }
-    await this.safeSendJson({ type: "ready" });
+    // The client tags <body> with the backend it asked for; tell it which one
+    // actually runs, since an unavailable one falls back (server.ts).
+    await this.safeSendJson({ type: "ready", translate_backend: this.translateBackend });
     const asr = this.asrWorker();
     const tr = this.translatorWorker();
     const idle = this.idleFlushLoop();
@@ -1365,14 +1367,16 @@ export class Pipeline {
   }
 
   private async translateFinal(sid: number, rev: number, sentence: string, concurrent: boolean): Promise<string> {
-    // Passthrough: mirror the source as translation so the rest of the pipeline
-    // (revision / translation / done events, promoteToPrev, history) is unchanged.
+    // Transcript-only mode: no translation content at all. Still open and close
+    // the revision (the client pairs done with revision and drops a done whose
+    // rev is stale), but send no translation text — a mirrored source would
+    // make the overlay render the same sentence twice. The source line is the
+    // caption.
     if (this.translateBackend === "none") {
       await this.safeSendJson({ type: "translation_revision", sid, rev });
-      await this.safeSendJson({ type: "translation", sid, rev, text: sentence });
       await this.safeSendJson({ type: "translation_done", sid, rev, final: true, ok: true });
-      log.info(`TR none-passthrough sid=${sid} rev=${rev} chars=${sentence.length}`);
-      return sentence;
+      log.info(`TR none sid=${sid} rev=${rev} chars=${sentence.length}`);
+      return "";
     }
 
     // Paired translation — anthropic-SDK backends only, after at least one

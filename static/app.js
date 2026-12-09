@@ -1313,8 +1313,8 @@ function connect() {
       qwen_chunk_sec: Number(qwenChunkSec(asrBackendSel.value)),
       qwen_device: qwenDevice(asrBackendSel.value),
     }));
-    // Tag <body> so CSS can hide the redundant transcript line in
-    // passthrough mode (when we mirror src into the translation slot).
+    // Tag <body> for the transcript-only layout; the ready message corrects
+    // it to the backend that actually runs (an unavailable one falls back).
     document.body.dataset.translateBackend =
         translateBackendSel.value || "gemini";
     // The server buffers audio that arrives right behind the config.
@@ -1328,6 +1328,10 @@ function connect() {
     try { msg = JSON.parse(e.data); } catch { return; }
     switch (msg.type) {
       case "ready":
+        // The server may fall back to another backend; follow its answer.
+        if (msg.translate_backend) {
+          document.body.dataset.translateBackend = msg.translate_backend;
+        }
         setStatus("listening");
         break;
       case "transcript": {

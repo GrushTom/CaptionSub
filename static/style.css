@@ -672,11 +672,11 @@ body.settings-open #history { display: none; }
   line-height: 1.35;
 }
 
-/* Passthrough mode: the server mirrors src → dst, so the small transcript
-   line and the big translation line would carry identical text. Hide the
-   redundant transcript so the user sees the source as one prominent line. */
-body[data-translate-backend="none"] .transcript,
-body[data-translate-backend="none"] .history-item .src {
+/* Transcript-only mode: there is no translation, so the source line is the
+   caption. Hide the (always empty) translation slot instead of the source. */
+body[data-translate-backend="none"] #caption-stack .translation,
+body[data-translate-backend="none"] #caption-flow .translation,
+body[data-translate-backend="none"] .history-item .dst {
   display: none;
 }
 
@@ -984,9 +984,11 @@ body.welcome-shown #caption-stack { display: none; }
   .settings-tab { gap: 8px 10px; }
 }
 
-/* A pop-out squeezed to a strip: the translation alone. */
+/* A pop-out squeezed to a strip: the translation alone. Transcript-only
+   sessions have no translation, so keep the source visible instead. */
 @media (max-height: 100px) {
   .flow-item .transcript { display: none; }
+  body[data-translate-backend="none"] .flow-item .transcript { display: block; }
 }
 
 /* ───────── Responsive: narrow width ───────── */

@@ -11,6 +11,9 @@ const LOCALES = {
   zh: {
     "Caption style / OBS": "字幕样式 / OBS",
     "Font family": "字体",
+    "System default": "系统默认",
+    "Custom…": "自定义…",
+    "Font name": "字体名称",
     "Font weight": "字重",
     "Source size": "原文字号",
     "Translation size": "译文字号",
