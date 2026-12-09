@@ -6,7 +6,7 @@ By **GrushTom**. The livesub desktop application with caption styling and a tran
 
 ## Quick start
 
-Run `release/CaptionSub Setup 0.5.1.exe` on Windows x64, or keep the entire `release/win-unpacked` directory and launch `CaptionSub.exe`.
+Run `release/CaptionSub Setup 0.5.2.exe` on Windows x64, or keep the entire `release/win-unpacked` directory and launch `CaptionSub.exe`.
 
 1. Select Qwen (small, local) in Settings → Backends: **Qwen3-ASR 0.6B**. CaptionSub reuses the livesub model cache without downloading another copy.
 2. Select microphone or system audio and Start. Use the None translation backend for transcription only (the OBS output then shows just the recognized source line); local translation requires its language models, cloud translation requires API credentials.

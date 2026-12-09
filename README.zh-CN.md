@@ -6,7 +6,7 @@
 
 [下载最新版本](https://github.com/GrushTom/CaptionSub/releases/latest)
 
-Windows x64 安装包：`release/CaptionSub Setup 0.5.1.exe`。免安装运行：`release/win-unpacked/CaptionSub.exe`（保留整个 win-unpacked 文件夹）。
+Windows x64 安装包：`release/CaptionSub Setup 0.5.2.exe`。免安装运行：`release/win-unpacked/CaptionSub.exe`（保留整个 win-unpacked 文件夹）。
 
 1. 启动 CaptionSub，在「设置 → 后端」选择 Qwen（小，本地），即 **Qwen3-ASR 0.6B**。继续使用 livesub 的共享模型缓存，避免重复下载。Windows 默认模型目录为 `%LOCALAPPDATA%\livesub\models\qwen3-asr-0.6b-q8`。
 2. 选择麦克风或系统声音，点击开始。只要原文时，将翻译后端设为「无翻译」（OBS 只显示识别到的原文）；本地翻译需要另外下载对应语言模型，云翻译需要配置 API Key。
