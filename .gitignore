@@ -4,3 +4,8 @@ dist-desktop/
 *.tsbuildinfo
 .env
 release/
+
+.npm-cache/
+captionsub-overlay.json*
+
+asr-smoke.wav

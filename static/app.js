@@ -1,3 +1,4 @@
+import { applyCaptionStyle } from "./caption-style.js";
 import { t, tNodes, applyI18n, setUiLang, savedUiLang, UI_LANGS } from "./i18n.js";
 
 const toggleBtn = document.getElementById("toggle");
@@ -790,6 +791,7 @@ let prevSlotSid = null;
 // follow their text can't do in a window that holds nothing else.
 const flowEl = document.createElement("div");
 flowEl.id = "caption-flow";
+window.addEventListener("captionsub-style", e => applyCaptionStyle(flowEl, flowEl, e.detail));
 flowEl.innerHTML = '<div class="flow-clip"><div class="flow-list"></div></div>';
 const flowListEl = flowEl.querySelector(".flow-list");
 const flowItems = new Map();  // sid -> element
@@ -1637,7 +1639,7 @@ async function openPip() {
   link.rel = "stylesheet";
   link.href = new URL("static/style.css", document.baseURI).href;
   win.document.head.append(link);
-  win.document.title = "LiveSub";
+  win.document.title = "CaptionSub";
   pipWindow = win;
   syncPipBody();
   // The two-zone stack leaves the page; the window gets the one-card flow,

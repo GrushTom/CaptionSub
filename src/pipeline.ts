@@ -190,6 +190,7 @@ type PartialHandle = { done: boolean; ac: AbortController };
 
 export interface PipelineOpts {
   clientWs: WebSocket;
+  onCaption?: (event: Record<string, unknown>) => void;
   gemini: GoogleGenAI | null;
   targetLang: string;
   sourceLang: string;
@@ -205,6 +206,7 @@ export interface PipelineOpts {
 
 export class Pipeline {
   private readonly clientWs: WebSocket;
+  private readonly onCaption?: (event: Record<string, unknown>) => void;
   private readonly gemini: GoogleGenAI | null;
   private readonly targetLang: string;
   private readonly sourceLang: string;
@@ -256,6 +258,7 @@ export class Pipeline {
 
   constructor(opts: PipelineOpts) {
     this.clientWs = opts.clientWs;
+    this.onCaption = opts.onCaption;
     this.gemini = opts.gemini;
     this.targetLang = opts.targetLang;
     this.sourceLang = opts.sourceLang;
@@ -310,6 +313,7 @@ export class Pipeline {
   // without bound, and async send errors resolve into the catch below rather
   // than escaping as socket 'error' events.
   private async safeSendJson(obj: WsOut): Promise<void> {
+    this.onCaption?.(obj);
     try {
       if (this.clientWs.readyState === WebSocket.OPEN) {
         await wsSendAsync(this.clientWs, JSON.stringify(obj));

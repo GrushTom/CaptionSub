@@ -22,7 +22,8 @@ for (const m of html.matchAll(/<\w+[^>]*>/g)) {
 }
 
 const lit = String.raw`"(?:[^"\\]|\\.)*"`;
-const js = read("app.js");
+const js = read("app.js") + "\n" + read("style-panel.js");
+for (const m of read("style-panel.js").matchAll(/\["\w+","([^"]+)",/g)) keys.add(m[1]);
 for (const m of js.matchAll(new RegExp(String.raw`\b(?:t|tNodes|setStatus)\(\s*(${lit}(?:\s*\+\s*${lit})*)\s*[,)]`, "g"))) {
   keys.add(m[1].split(/\s*\+\s*(?=")/).map((p) => JSON.parse(p)).join(""));
 }

@@ -1,109 +1,27 @@
-# livesub
+# CaptionSub
 
-[English](README.md) | 简体中文
+作者：**GrushTom**。基于 livesub 桌面端，移植 CaptionDuo 的字幕样式与透明 OBS 输出。
 
-为直播、视频和通话生成实时双语字幕。字幕显示在浏览器页面中，声音可以来自
-浏览器标签页或麦克风。语音识别可以完全在本机用 Qwen3-ASR 运行，有背景音乐时
-也能保持准确；翻译可以选用云端模型、本地大模型、Firefox 的离线翻译模型，或者
-不翻译。
+## 快速使用
 
-![livesub 为英语语音显示中文字幕](docs/screenshot.png)
+[下载最新版本](https://github.com/GrushTom/CaptionSub/releases/latest)
 
-## 快速开始
+Windows x64 安装包：`release/CaptionSub Setup 0.5.1.exe`。免安装运行：`release/win-unpacked/CaptionSub.exe`（保留整个 win-unpacked 文件夹）。
 
-需要 Node.js 22.15+，以及 Chrome 或 Edge（用于采集标签页音频）。
+1. 启动 CaptionSub，在「设置 → 后端」选择 Qwen（小，本地），即 **Qwen3-ASR 0.6B**。继续使用 livesub 的共享模型缓存，避免重复下载。Windows 默认模型目录为 `%LOCALAPPDATA%\livesub\models\qwen3-asr-0.6b-q8`。
+2. 选择麦克风或系统声音，点击开始。只要原文时，将翻译后端设为「无翻译」；本地翻译需要另外下载对应语言模型，云翻译需要配置 API Key。
+3. 「设置 → 字幕样式 / OBS」调整字体、字号、颜色、描边、背景、双行顺序、可见性、位置、宽度、行数、历史句数和隐藏延迟。设置自动保存；字体、字号、颜色、描边和背景也应用于主窗口与置顶弹窗。位置、历史和自动隐藏用于 OBS 输出。
+4. 点击「复制 OBS 地址」，在 OBS 添加「浏览器」来源，将地址粘贴到 URL，宽度设为 1920、高度设为 1080。无需窗口捕获或色度抠像。关闭并重新打开浏览器源会同步当前字幕，断线自动重连。
+5. 保持 CaptionSub 运行。停止识别或清空会清除 OBS 字幕。多个识别会话同时运行时，OBS 跟随最后开始的会话。
 
-```bash
-npm install -g livesub@next
-livesub
-```
+桌面端设置目录：`%APPDATA%/captionsub-desktop`。`captionsub-overlay.json` 保存字幕样式与只读输出令牌；`desktop.json` 保存端口。端口被其他程序占用时会换端口，需要重新复制 OBS 地址。OBS 地址仅允许读取字幕，不允许控制识别、下载模型或读取 API 设置。
 
-打开 <http://localhost:1222>，按提示下载语音模型，选择 **麦克风** 或
-**标签页**，然后点击 **开始**。**弹出** 会把字幕放进一个置顶的小窗口，可以
-摆在视频上方。界面语言跟随浏览器（中文或英文），可以在 **设置 → 显示** 中修改。
+自定义本地模型目录：在桌面「设置 → 打开设置文件夹」中的 `.env` 添加 `QWEN_ASR_MODEL_DIR_SMALL=完整模型目录`，然后重启服务。本机默认缓存已能直接识别，不必复制模型。保留 Qwen 1.7B、原有云识别及 Voxtral 配置入口，未增加 CaptionDuo 专属的 sherpa 模型引擎。
 
-想让 livesub 拥有独立窗口，可以把页面安装成应用：在 Chrome 或 Edge 中点击
-地址栏里的安装按钮，在手机上使用 **添加到主屏幕**。服务仍然需要保持运行。
+## 开发与验证
 
-没有 API key 时，翻译可以用 Firefox 的翻译模型在本机运行（选择 **本地翻译**，
-再下载所用语言对的模型）。想要更好的翻译，新建一个 `.env` 文件并写入
-API key，例如 `DEEPSEEK_API_KEY=sk-...`，然后在这个文件所在的目录启动
-livesub（它从当前目录读取 `.env`）。
+要求 Node.js >=22.15。`npm install` 后用 `npm run desktop` 启动桌面端，或 `npm start` 启动浏览器版。`npm run desktop:dist -- --win --x64` 构建安装包。
 
-## 后端
+检查：`npm run typecheck`、`node scripts/check-i18n.mjs`、`npm run build`、`node scripts/check-overlay.mjs`。
 
-在 **设置 → 后端** 中选择。
-
-| 语音识别 | 配置 |
-|---|---|
-| Qwen3-ASR 0.6B / 1.7B（本地） | 在页面中下载（int8 版本，1.2 / 2.8 GB）；1.7B 更准确，但需要性能较好的电脑。每个模型的延迟滑块旁边可以选择 CPU 或 GPU（Apple Silicon 上是 Metal，Linux 和 Windows 上是 Vulkan） |
-| Qwen 云端 | `DASHSCOPE_API_KEY`（有背景音乐时最好的云端选项） |
-| OpenAI Realtime | `OPENAI_API_KEY`（干净人声效果最好） |
-| Gemini Live | `GEMINI_API_KEY` |
-| Voxtral 4B（本地） | 编译 [voxtral.c](https://github.com/antirez/voxtral.c)，设置 `VOXTRAL_BIN` 和 `VOXTRAL_MODEL_DIR` |
-
-| 翻译 | 配置 |
-|---|---|
-| DeepSeek | `DEEPSEEK_API_KEY`（最便宜） |
-| Claude Haiku / Sonnet | `ANTHROPIC_API_KEY`（质量最好） |
-| Gemini | `GEMINI_API_KEY` |
-| Ollama、LM Studio、OpenRouter 等 | 在 `livesub.toml` 中添加一项 |
-| 本地翻译 | 无需配置；在页面中下载所用语言对的模型（每个方向 50–70 MB） |
-
-本地翻译使用 Firefox 翻译网页所用的模型，在 CPU 上运行（每句约 20–60 ms，
-内存 300–600 MB）。所有模型都是与英语互译，其他语言对要经英语中转，需要两个
-模型。它逐句独立翻译，不使用场景说明和术语表，人名常常译错。选择 **自动检测**
-时，按文字判断每句的语言，拉丁字母一律当作英语。
-
-**调研**（设置 → 会话）根据你输入的主题做网页搜索，自动填写场景说明和术语表。
-在按钮旁边选择搜索引擎：通过 Gemini 的 Google 搜索（`GEMINI_API_KEY`）、Claude
-的网页搜索（`ANTHROPIC_API_KEY`）或 DeepSeek 的网页搜索（`DEEPSEEK_API_KEY`）。
-
-## 配置
-
-`.env`（API key 和其他覆盖项）和 `livesub.toml`（额外的翻译后端）都从启动
-livesub 时所在的目录读取。全部选项见安装包中的 `.env.example` 和
-`livesub.toml.example`。模型默认下载到系统的数据目录（例如 macOS 上的
-`~/Library/Application Support/livesub`），可用 `LIVESUB_DATA_DIR` 修改；
-下载慢时可以设置 `HF_ENDPOINT` 使用 Hugging Face 镜像（例如
-`HF_ENDPOINT=https://hf-mirror.com`），翻译模型的镜像用 `MT_ENDPOINT` 设置。
-
-livesub 默认监听 `127.0.0.1:1222`。想在手机等其他设备上看字幕，用
-`livesub --host 0.0.0.0` 启动，然后访问 `http://<这台电脑的 IP>:1222`；此时同一
-网络里的任何人都能使用它，包括你的 API key。`--port` 可以换端口。
-
-本地语音识别支持 macOS 13.3+、Linux（x86-64 需支持 AVX2，或 arm64；
-glibc 2.28+）和 Windows（x86-64，需支持 AVX2）。其他系统请使用云端后端。
-
-## 桌面版（预览）
-
-同样的字幕，放在独立的应用里，并多了两样浏览器做不到的事：**系统声音** 采集
-这台电脑播放的任何声音（任何应用，不限于浏览器标签页）；**弹出** 会打开一个
-无边框、透明的字幕悬浮窗，可以盖在全屏视频上。拖动任意位置即可移动；勾选
-**鼠标穿透**（在 **收回** 旁边）后，点击会穿过
-悬浮窗落到下面的窗口上。
-
-系统声音支持 macOS 14.2+ 和 Windows；Linux 上请用麦克风配合 PulseAudio 或
-PipeWire 的 monitor。桌面版从自己的设置文件夹读取 `.env`（**设置 → 打开设置
-文件夹**，改完后点旁边的 **重启服务**），下载的模型和命令行版的 livesub 共用。
-
-从 [Releases](https://github.com/nexustar/livesub/releases) 下载：macOS（Apple
-Silicon）、Windows（x64）和 Linux（x64 AppImage）。macOS 版已签名并经过公证；
-Windows 版暂未签名，打开方法见 Release 说明。克隆源码后（见下文），用 `npm run desktop` 运行，用
-`npm run desktop:dist` 在 `release/` 中生成安装包（其他架构加 `-- --x64` 或
-`-- --arm64`）。
-
-## 从源码运行
-
-```bash
-git clone https://github.com/nexustar/livesub && cd livesub
-npm install
-npm start
-```
-
-此时 `.env` 和 `livesub.toml` 放在克隆下来的目录中。
-
-## 许可证
-
-MIT。`vendor/bergamot` 中是 Mozilla 的翻译引擎（MPL-2.0，附有其所用各库的
-许可证）；翻译模型属于 Mozilla，采用 MPL-2.0。
+原 livesub 的 `LIVESUB_*` 环境变量和配置文件格式保持兼容，模型缓存不迁移。字幕样式设置使用独立文件。保留原项目许可，参见 [第三方声明](THIRD_PARTY_NOTICES.md)。

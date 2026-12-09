@@ -1,0 +1,37 @@
+/* Adapted from CaptionDuo (MIT), coolgenerator. */
+
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body {
+    font-family: var(--font, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif);
+  }
+  #stage {
+    position: absolute; left: 0; right: 0; bottom: var(--offset, 60px);
+    display: flex; flex-direction: column; align-items: var(--align-items, center); gap: 10px;
+    padding: 0 4%; box-sizing: border-box;
+    transition: opacity .45s ease;
+  }
+  /* 贴顶：从顶边往下排，句子变长时向下长，不会被顶边裁掉 */
+  #stage.at-top { bottom: auto; top: var(--offset, 60px); }
+  #stage.hidden { opacity: 0; }
+  .seg {
+    max-width: var(--max-width, 90%); box-sizing: border-box;
+    display: flex; flex-direction: column; gap: .12em;
+    padding: .3em .8em; border-radius: 14px;
+    background: var(--bg, rgba(0, 0, 0, .45));
+    text-align: var(--text-align, center);
+  }
+  .b-top .seg { flex-direction: column-reverse; }
+  .seg.old { opacity: .55; }
+  /* 超过最大行数时只显示末尾几行：内容贴底，顶部裁掉（阴影/描边不被裁） */
+  .line {
+    display: flex; flex-direction: column; justify-content: flex-end;
+    line-height: 1.3; min-height: 1.3em; max-height: calc(var(--max-lines, 2) * 1.3em);
+    clip-path: inset(0 -2em -2em -2em);
+    font-weight: var(--weight, 700);
+    text-shadow: var(--shadow, 0 2px 6px rgba(0, 0, 0, .6));
+    overflow-wrap: anywhere;
+  }
+  .line > span { flex-shrink: 0; }
+  .line.a { font-size: var(--size-a, 36px); color: var(--color-a, #fff); }
+  .line.b { font-size: var(--size-b, 46px); color: var(--color-b, #ffe27a); }
+  .hide-a .line.a, .hide-b .line.b { display: none; }

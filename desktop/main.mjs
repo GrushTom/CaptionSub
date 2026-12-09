@@ -16,9 +16,10 @@ const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
 
 // Chromium's profile and the desktop .env go in a folder of their own, not in
 // the "livesub" data dir: the server keeps its models there, shared with the
-// CLI (and on macOS "LiveSub" and "livesub" are the same folder).
-app.setPath("userData", join(app.getPath("appData"), "livesub-desktop"));
+// CLI (and on macOS "CaptionSub" and "livesub" are the same folder).
+app.setPath("userData", join(app.getPath("appData"), "captionsub-desktop"));
 const CONFIG_DIR = app.getPath("userData");
+mkdirSync(CONFIG_DIR, { recursive: true });
 const ENV_FILE = join(CONFIG_DIR, ".env");
 const STATE_FILE = join(CONFIG_DIR, "desktop.json");
 const LOG_FILE = join(CONFIG_DIR, "server.log");
@@ -103,7 +104,7 @@ const SESSION_TOKEN = randomBytes(32).toString("hex");
 async function startServer() {
   const port = await pickPort();
   const child = utilityProcess.fork(join(ROOT, "dist", "server.js"), [], {
-    serviceName: "LiveSub server",
+    serviceName: "CaptionSub server",
     stdio: "pipe",
     env: {
       ...process.env,
@@ -221,7 +222,7 @@ function createMainWindow() {
     ...savedBounds("mainBounds", { width: 960, height: 680 }),
     minWidth: 360,
     minHeight: 160,
-    title: "LiveSub",
+    title: "CaptionSub",
     backgroundColor: "#0a0a0a",
     ...titleBarOptions(),
     webPreferences: {
@@ -259,7 +260,7 @@ function overlayOptions() {
     ...savedBounds("overlayBounds", def),
     minWidth: 240,
     minHeight: 80,
-    title: "LiveSub",
+    title: "CaptionSub",
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
@@ -336,6 +337,7 @@ function updateMenu() {
 // shows could send text elsewhere.
 const CSP = [
   "default-src 'none'",
+  "frame-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data:",

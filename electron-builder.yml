@@ -1,6 +1,6 @@
 # Desktop app packaging (npm run desktop:dist). Not part of the npm package.
-appId: io.github.nexustar.livesub
-productName: LiveSub
+appId: io.github.grushtom.captionsub
+productName: CaptionSub
 # Only in the app: in package.json, npm would ship desktop/ with the package.
 extraMetadata:
   main: desktop/main.mjs
@@ -25,6 +25,8 @@ electronFuses:
 electronLanguages: [en, zh_CN, zh_TW]
 files:
   - package.json
+  - LICENSE
+  - THIRD_PARTY_NOTICES.md
   - desktop/*.{mjs,cjs}
   # The server bundled with its dependencies (desktop/build/bundle.mjs).
   - from: dist-desktop
@@ -44,8 +46,8 @@ mac:
   entitlements: desktop/build/entitlements.mac.plist
   entitlementsInherit: desktop/build/entitlements.mac.plist
   extendInfo:
-    NSMicrophoneUsageDescription: LiveSub captions what the microphone hears.
-    NSAudioCaptureUsageDescription: LiveSub captions the sound this computer plays.
+    NSMicrophoneUsageDescription: CaptionSub captions what the microphone hears.
+    NSAudioCaptureUsageDescription: CaptionSub captions the sound this computer plays.
 win:
   target: nsis
   icon: static/icon-512.png

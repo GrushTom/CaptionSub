@@ -1,0 +1,27 @@
+import { applyCaptionStyle } from "./caption-style.js";
+const stage=document.getElementById("stage");
+let timer;
+function render(data) {
+  clearTimeout(timer);
+  applyCaptionStyle(document.documentElement,stage,data.style);
+  stage.replaceChildren();
+  for(const s of data.segments.slice(-(1+Math.floor(data.style.historyLines)))) {
+    const card=document.createElement("div");card.className="seg";
+    for(const [kind,text] of [["a",s.src],["b",s.dst]]) {
+      const line=document.createElement("div");line.className=`line ${kind}`;
+      const span=document.createElement("span");span.textContent=text;line.append(span);card.append(line);
+    }
+    stage.append(card);
+  }
+  const remaining=data.style.hideAfterSec*1000-(Date.now()-data.touched);
+  stage.classList.toggle("hidden",!data.segments.length || (data.style.hideAfterSec>0 && remaining<=0));
+  if(data.style.hideAfterSec>0 && remaining>0)timer=setTimeout(()=>stage.classList.add("hidden"),remaining);
+}
+if(location.search==="?preview") {
+  window.addEventListener("message",e=>{if(e.origin===location.origin && e.source===parent && e.data?.type==="caption-preview")render(e.data.payload);});
+  parent.postMessage({type:"caption-preview-ready"},location.origin);
+} else {
+  const events=new EventSource(`/overlay/events?token=${encodeURIComponent(location.hash.slice(1))}`);
+  events.onmessage=e=>{try{render(JSON.parse(e.data));}catch{}};
+  events.onerror=()=>stage.classList.add("hidden");
+}

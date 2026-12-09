@@ -1014,3 +1014,18 @@ body.welcome-shown #caption-stack { display: none; }
      labelled height (6×2 padding + ~13px line). */
   #controls button { min-height: 28px; }
 }
+
+/* CaptionSub: shared typography for the main window and desktop pop-out. */
+:is(#caption-stack,#caption-flow) .line {font-family:var(--font);font-weight:var(--weight);text-shadow:var(--shadow);text-align:var(--text-align);overflow-wrap:anywhere;}
+:is(#caption-stack,#caption-flow) .transcript {font-size:var(--size-a);color:var(--color-a);}
+:is(#caption-stack,#caption-flow) .translation {font-size:var(--size-b);color:var(--color-b);}
+:is(#caption-stack,#caption-flow).hide-a .transcript {display:none;}
+:is(#caption-stack,#caption-flow).hide-b .translation {display:none;}
+#caption-stack .caption-zone,#caption-flow .flow-item {background:var(--bg);border-radius:14px;padding:8px 16px;}
+:is(#caption-stack,#caption-flow).b-top :is(.caption-zone,.flow-item) {display:flex;flex-direction:column-reverse;}
+#caption-style-fields .row {justify-content:space-between;}
+#caption-style-fields input:not([type=checkbox]),#caption-style-fields select {width:160px;}
+
+.settings-tab[data-tab="overlay"].active {display:block;}
+#style-preview-wrap {width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:repeating-conic-gradient(#252a34 0% 25%,#353c49 0% 50%) 0/24px 24px;border:1px solid #555;margin:16px 0;}
+#style-preview {width:1920px;height:1080px;position:absolute;left:0;top:0;transform-origin:top left;border:0;background:transparent;}

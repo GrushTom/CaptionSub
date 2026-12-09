@@ -35,6 +35,7 @@ import { cancelDownload, deleteModel, listModels, mtRouteModels, startDownload }
 import { mtLangCode } from "./mt.js";
 import { Pipeline } from "./pipeline.js";
 import { log } from "./util.js";
+import { overlay } from "./overlay.js";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -255,6 +256,8 @@ const httpServer = createServer((req, res) => {
     return;
   }
 
+  if (overlay.handle(req, res, path)) return;
+
   if (req.method === "GET" && path === "/") {
     serveStatic(res, "index.html");
     return;
@@ -426,7 +429,8 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
   const wantDevice = String(cfg.qwen_device ?? "cpu");
   const qwenDevice = qwenDevices().find((d) => d.name.toLowerCase() === wantDevice.toLowerCase())?.name ?? "cpu";
 
-  const pipeline = new Pipeline({ clientWs: ws, gemini, targetLang, sourceLang, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
+  const publishCaption = overlay.session();
+  const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
 
   // Flush any audio that arrived before the pipeline existed, then run.
   for (const buf of preConfigAudio) pipeline.onAudio(buf);
@@ -445,6 +449,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
     // Pipeline ended (client gone, ASR done, or crash): close the socket so the
     // client stops streaming into a dead session.
     .finally(() => {
+      publishCaption({ type: "clear" });
       try {
         ws.close();
       } catch {

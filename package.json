@@ -1,21 +1,15 @@
 {
-  "name": "livesub",
+  "name": "captionsub",
   "version": "0.5.1",
-  "description": "Real-time bilingual live caption server",
+  "description": "CaptionSub desktop captions with customizable OBS overlay",
   "license": "MIT",
-  "author": "nexustar",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/nexustar/livesub.git"
-  },
-  "homepage": "https://github.com/nexustar/livesub",
-  "bugs": "https://github.com/nexustar/livesub/issues",
+  "author": "GrushTom",
   "type": "module",
   "engines": {
     "node": ">=22.15"
   },
   "bin": {
-    "livesub": "bin/livesub.mjs"
+    "captionsub": "bin/livesub.mjs"
   },
   "files": [
     "dist",
