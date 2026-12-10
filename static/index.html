@@ -17,6 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png">
   <link rel="apple-touch-icon" href="static/apple-touch-icon.png">
   <link rel="stylesheet" href="static/style.css">
+  <link rel="stylesheet" href="static/caption-skins.css">
 </head>
 <body>
   <div id="controls">
@@ -89,12 +90,22 @@
     </div>
     <div class="settings-tab-body">
     <div class="settings-tab" role="tabpanel" data-tab="overlay">
-      <p data-i18n>CaptionSub by GrushTom</p>
-      <p data-i18n>OBS browser source: 1920 × 1080, transparent background. Keep CaptionSub running and start recognition.</p>
-      <input id="obs-url" readonly aria-label="OBS URL" style="width:100%">
-      <div class="row"><button id="obs-copy" type="button" data-i18n>Copy OBS URL</button><button id="style-reset" type="button" data-i18n>Reset style</button><span id="style-status" role="status"></span></div>
-      <div id="style-preview-wrap"><iframe id="style-preview" src="static/overlay.html?preview" title="Preview" data-i18n-title></iframe></div>
-      <div id="caption-style-fields"></div>
+      <div class="style-heading span2">
+        <div>
+          <h2 data-i18n>Subtitle appearance</h2>
+          <p data-i18n>Choose a look, then adjust every detail or add CSS.</p>
+        </div>
+        <button id="style-reset" type="button" class="secondary" data-i18n>Reset style</button>
+      </div>
+      <div id="caption-style-presets" class="span2"></div>
+      <div id="style-preview-wrap" class="span2"><iframe id="style-preview" src="static/overlay.html?preview" title="Preview" data-i18n-title></iframe></div>
+      <div id="caption-style-fields" class="span2"></div>
+      <div class="style-obs span2">
+        <label for="obs-url" data-i18n>OBS browser source</label>
+        <div class="style-obs-controls"><input id="obs-url" readonly aria-label="OBS URL"><button id="obs-copy" type="button" data-i18n>Copy OBS URL</button></div>
+        <p data-i18n>Use 1920 × 1080 with a transparent background. Keep CaptionSub running while capturing.</p>
+        <span id="style-status" role="status"></span>
+      </div>
     </div>
     <div class="settings-tab" role="tabpanel" data-tab="session">
     <div class="row">
@@ -239,15 +250,17 @@
     <div class="welcome-card"></div>
   </div>
 
-  <div id="caption-stack">
-    <div id="caption-prev" class="caption-zone prev" hidden>
-      <div id="prev-transcript" class="line transcript"></div>
-      <div id="prev-translation" class="line translation"></div>
+  <div id="caption-stack" class="caption-stage">
+    <div id="caption-prev" class="caption-zone caption-card prev" hidden>
+      <div class="caption-skin-background" aria-hidden="true"></div>
+      <div id="prev-transcript" class="line transcript caption-source"></div>
+      <div id="prev-translation" class="line translation caption-translation"></div>
     </div>
-    <div id="caption-current" class="caption-zone live">
-      <div id="transcript" class="line transcript"></div>
-      <div id="translation" class="line translation"></div>
-      <div id="latest" class="line transcript latest" hidden></div>
+    <div id="caption-current" class="caption-zone caption-card live">
+      <div class="caption-skin-background" aria-hidden="true"></div>
+      <div id="transcript" class="line transcript caption-source"></div>
+      <div id="translation" class="line translation caption-translation"></div>
+      <div id="latest" class="line transcript caption-source latest" hidden></div>
     </div>
   </div>
   <!-- Takes the caption stack's place while it is in the pop-out window. -->

@@ -1,6 +1,5 @@
 // Style renderer adapted from CaptionDuo (MIT), coolgenerator.
 export function applyCaptionStyle(root, stage, s) {
-let style;
 function rgba(hex, alpha) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
   if (!m) return `rgba(0,0,0,${alpha})`;
@@ -19,7 +18,16 @@ function strokeShadow(width, color) {
 }
 
 function applyStyle(s) {
-  style = s;
+  const doc = root.ownerDocument;
+  let customStyle = doc.getElementById('captionsub-custom-style');
+  if (!customStyle) {
+    customStyle = doc.createElement('style');
+    customStyle.id = 'captionsub-custom-style';
+    doc.head.append(customStyle);
+  }
+  customStyle.textContent = s.customCss || '';
+  stage.dataset.mode = s.mode || 'classic';
+  stage.dataset.preset = s.presetId || 'classic';
   const set = (k, v) => root.style.setProperty(k, v);
   const fontStack = (name) => {
     if (name === "system-ui") return `system-ui, "PingFang SC", "Microsoft YaHei", sans-serif`;
@@ -34,7 +42,12 @@ function applyStyle(s) {
   set('--color-a', s.colorA);
   set('--color-b', s.colorB);
   set('--shadow', strokeShadow(s.strokeWidth, s.strokeColor));
+  set('--stroke-width', `${s.strokeWidth}px`);
+  set('--stroke-color', s.strokeColor);
   set('--bg', s.bgOpacity > 0 ? rgba(s.bgColor, s.bgOpacity) : 'transparent');
+  set('--bg-color', s.bgColor || '#000000');
+  set('--bg-opacity', Math.max(0, Math.min(1, Number(s.bgOpacity) || 0)));
+  set('--radius', `${s.borderRadius ?? 14}px`);
   set('--max-lines', Math.max(1, s.maxLines));
   set('--max-width', `${s.maxWidthPct}%`);
   set('--offset', `${s.bottomOffset}px`);

@@ -1,6 +1,7 @@
 /* Adapted from CaptionDuo (MIT), coolgenerator. */
 
   html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  body.preview { background: repeating-conic-gradient(#252a34 0% 25%, #353c49 0% 50%) 0 / 24px 24px; }
   body {
     font-family: var(--font, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif);
   }
@@ -16,7 +17,7 @@
   .seg {
     max-width: var(--max-width, 90%); box-sizing: border-box;
     display: flex; flex-direction: column; gap: .12em;
-    padding: .3em .8em; border-radius: 14px;
+    padding: .3em .8em; border-radius: var(--radius, 14px);
     background: var(--bg, rgba(0, 0, 0, .45));
     text-align: var(--text-align, center);
   }
@@ -32,6 +33,6 @@
     overflow-wrap: anywhere;
   }
   .line > span { flex-shrink: 0; }
-  .line.a { font-family: var(--font-a, inherit); font-size: var(--size-a, 36px); color: var(--color-a, #fff); }
-  .line.b { font-family: var(--font-b, inherit); font-size: var(--size-b, 46px); color: var(--color-b, #ffe27a); }
+  .line.a, .line.caption-source { font-family: var(--font-a, inherit); font-size: var(--size-a, 36px); color: var(--color-a, #fff); }
+  .line.b, .line.caption-translation { font-family: var(--font-b, inherit); font-size: var(--size-b, 46px); color: var(--color-b, #ffe27a); }
   .hide-a .line.a, .hide-b .line.b { display: none; }

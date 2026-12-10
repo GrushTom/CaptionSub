@@ -791,6 +791,7 @@ let prevSlotSid = null;
 // follow their text can't do in a window that holds nothing else.
 const flowEl = document.createElement("div");
 flowEl.id = "caption-flow";
+flowEl.className = "caption-stage";
 window.addEventListener("captionsub-style", e => applyCaptionStyle(flowEl, flowEl, e.detail));
 flowEl.innerHTML = '<div class="flow-clip"><div class="flow-list"></div></div>';
 const flowListEl = flowEl.querySelector(".flow-list");
@@ -923,9 +924,9 @@ function flowItem(s) {
   let el = flowItems.get(s.sid);
   if (el) return el;
   el = document.createElement("div");
-  el.className = "flow-item";
+  el.className = "flow-item caption-card";
   el.dataset.sid = String(s.sid);
-  el.innerHTML = '<div class="line transcript"></div><div class="line translation"></div>';
+  el.innerHTML = '<div class="caption-skin-background" aria-hidden="true"></div><div class="line transcript caption-source"></div><div class="line translation caption-translation"></div>';
   // In sid order: before the next higher one, or last.
   let next = null;
   let nextSid = Infinity;
@@ -1643,6 +1644,10 @@ async function openPip() {
   link.rel = "stylesheet";
   link.href = new URL("static/style.css", document.baseURI).href;
   win.document.head.append(link);
+  const skinLink = win.document.createElement("link");
+  skinLink.rel = "stylesheet";
+  skinLink.href = new URL("static/caption-skins.css", document.baseURI).href;
+  win.document.head.append(skinLink);
   win.document.title = "CaptionSub";
   pipWindow = win;
   syncPipBody();
@@ -1650,6 +1655,8 @@ async function openPip() {
   // starting with the last few sentences.
   captionStackEl.remove();
   win.document.body.append(flowEl);
+  const customStyle = document.getElementById("captionsub-custom-style");
+  if (customStyle) win.document.head.append(customStyle.cloneNode(true));
   const sids = [...sentences.keys()].sort((a, b) => a - b);
   flowFloor = sids.length > 6 ? sids[sids.length - 7] : -Infinity;
   flowOpen = true;

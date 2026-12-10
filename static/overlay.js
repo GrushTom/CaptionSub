@@ -9,9 +9,12 @@ function render(data) {
   // whole caption, and an empty .b line would only add a gap.
   const kinds=data.translate===false?["a"]:["a","b"];
   for(const s of data.segments.slice(-(1+Math.floor(data.style.historyLines)))) {
-    const card=document.createElement("div");card.className="seg";
+    const card=document.createElement("div");card.className="seg caption-card";
+    const background=document.createElement("div");background.className="caption-skin-background";background.setAttribute("aria-hidden","true");card.append(background);
     for(const kind of kinds) {
-      const line=document.createElement("div");line.className=`line ${kind}`;
+      const line=document.createElement("div");
+      const styleClass=kind==="a"?"caption-source":"caption-translation";
+      line.className=`line ${kind} ${styleClass}`;
       const span=document.createElement("span");span.textContent=kind==="a"?s.src:s.dst;line.append(span);card.append(line);
     }
     stage.append(card);
@@ -21,6 +24,7 @@ function render(data) {
   if(data.style.hideAfterSec>0 && remaining>0)timer=setTimeout(()=>stage.classList.add("hidden"),remaining);
 }
 if(location.search==="?preview") {
+  document.body.classList.add("preview");
   window.addEventListener("message",e=>{if(e.origin===location.origin && e.source===parent && e.data?.type==="caption-preview")render(e.data.payload);});
   parent.postMessage({type:"caption-preview-ready"},location.origin);
 } else {

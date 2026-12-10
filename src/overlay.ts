@@ -5,9 +5,11 @@ import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { ROOT } from "./config.js";
 
-const defaults = {fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,maxLines:2,maxWidthPct:90,bottomOffset:60,vPos:"bottom",align:"center",showA:true,showB:true,layout:"a-top",historyLines:0,hideAfterSec:8};
+const defaults = {mode:"classic",presetId:"classic",customCss:"",fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,borderRadius:14,maxLines:2,maxWidthPct:90,bottomOffset:60,vPos:"bottom",align:"center",showA:true,showB:true,layout:"a-top",historyLines:0,hideAfterSec:8};
+const presetIds = ["classic","clean","broadcast","cinema","terminal","comic-bubble","group-chat","first-snow","honey-pudding","mint-soda","moon-letter","sakura-story","starrail-protocol","strawberry-milk","custom"];
+const bubblePresetIds = ["comic-bubble","group-chat","first-snow","honey-pudding","mint-soda","moon-letter","sakura-story","starrail-protocol","strawberry-milk"];
 type Style = typeof defaults;
-const ranges: Record<string, [number,number]> = {fontWeight:[100,900],sizeA:[12,160],sizeB:[12,160],strokeWidth:[0,8],bgOpacity:[0,1],maxLines:[1,10],maxWidthPct:[10,100],bottomOffset:[0,1000],historyLines:[0,5],hideAfterSec:[0,120]};
+const ranges: Record<string, [number,number]> = {fontWeight:[100,900],sizeA:[12,160],sizeB:[12,160],strokeWidth:[0,8],bgOpacity:[0,1],borderRadius:[0,64],maxLines:[1,10],maxWidthPct:[10,100],bottomOffset:[0,1000],historyLines:[0,5],hideAfterSec:[0,120]};
 function validate(raw: unknown): Style {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw Error("invalid style");
   const s = {...defaults};
@@ -24,9 +26,13 @@ function validate(raw: unknown): Style {
     else if (key.startsWith("show")) {if(typeof value!=="boolean") throw Error("invalid visibility");}
     else if (["colorA","colorB","strokeColor","bgColor"].includes(key)) {if(typeof value!=="string" || !/^#[a-f0-9]{6}$/i.test(value)) throw Error("invalid color");}
     else if (key==="fontFamilyA" || key==="fontFamilyB") {if(typeof value!=="string" || value.length>100 || /[\u0000-\u001f\u007f;{}<>]/.test(value)) throw Error("invalid font");}
+    else if (key==="customCss") {if(typeof value!=="string" || value.length>8000) throw Error("invalid custom CSS");}
+    else if (key==="mode") {if(value!=="classic" && value!=="bubble") throw Error("invalid mode");}
+    else if (key==="presetId") {if(typeof value!=="string" || !presetIds.includes(value)) throw Error("invalid preset");}
     else {const choices: Record<string,string[]>={vPos:["top","bottom"],align:["left","center","right"],layout:["a-top","b-top"]};if(!choices[key]?.includes(String(value))) throw Error("invalid option");}
     Object.assign(s,{[key]:value});
   }
+  if(!("mode" in raw)) s.mode=bubblePresetIds.includes(s.presetId) ? "bubble" : "classic";
   return s;
 }
 const file=join(ROOT,"captionsub-overlay.json");
@@ -72,7 +78,7 @@ export const overlay={
     if(req.method==="GET"){json(res,200,{style,defaults,path:`/static/overlay.html#${token}`});return true;}
     if(req.method!=="POST"){res.writeHead(405).end();return true;}
     if(!(req.headers["content-type"]??"").startsWith("application/json")){res.writeHead(415).end();return true;}
-    let body="";req.on("data",chunk=>{body+=chunk;if(body.length>16384)req.destroy();});req.on("end",()=>{
+    let body="";req.on("data",chunk=>{body+=chunk;if(body.length>65536)req.destroy();});req.on("end",()=>{
       try{const data=JSON.parse(body);if(data.clear){publish({type:"clear"});}else{const next=validate(data.style);const prev=style;style=next;try{save();}catch(e){style=prev;throw e;}broadcast();}json(res,200,{style});}catch{json(res,400,{error:"Invalid style or settings could not be saved"});}
     });return true;
   }

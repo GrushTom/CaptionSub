@@ -596,7 +596,7 @@ body.settings-open #history { display: none; }
 }
 
 /* CURRENT (LIVE) zone */
-.caption-zone.live {
+:where(.caption-zone.live) {
   background: linear-gradient(180deg, #0e1422 0%, #0c111c 100%);
   border-bottom: 1px solid #1a1a1a;
 }
@@ -614,11 +614,11 @@ body.settings-open #history { display: none; }
 }
 
 /* PREV zone — same size as current but dim and no LIVE badge. */
-.caption-zone.prev {
+:where(.caption-zone.prev) {
   background: #0a0d12;
   border-bottom: 1px solid #1a1a1a;
 }
-.caption-zone.prev .translation {
+:where(.caption-zone.prev) .translation {
   color: #d8d8d8;   /* a touch dimmer than live's pure white */
 }
 
@@ -733,10 +733,10 @@ body[data-translate-backend="none"] .history-item .dst {
 }
 .flow-item { padding-top: 12px; }
 /* No reserved line: a sentence takes room as its text arrives. */
-.flow-item .transcript { min-height: 0; margin-bottom: 4px; transition: opacity 300ms; }
-.flow-item .translation { min-height: 0; transition: color 300ms; }
-.flow-item.done .transcript { opacity: 0.65; }
-.flow-item.done .translation { color: #aaa; }
+:where(.flow-item) .transcript { min-height: 0; margin-bottom: 4px; transition: opacity 300ms; }
+:where(.flow-item) .translation { min-height: 0; transition: color 300ms; }
+:where(.flow-item.done) .transcript { opacity: 0.65; }
+:where(.flow-item.done) .translation { color: #aaa; }
 /* As in the PREV zone, without its padding: a taller line would push the text. */
 .flow-item .translation.revised {
   background-color: rgba(37, 99, 235, 0.55);
@@ -862,8 +862,8 @@ body.overlay.click-through .overlay-close { display: none; }
 /* Toggled by Settings → "Large captions". JS picks the default once from
    UA (mobile/tablet → on, desktop → off); after that localStorage wins.
    Bigger fonts for stand-mode use (phone on desk, watching from 1-2m). */
-body.font-large .translation { font-size: 38px; }
-body.font-large .transcript { font-size: 16px; }
+:where(body.font-large) .translation { font-size: 38px; }
+:where(body.font-large) .transcript { font-size: 16px; }
 body.font-large .caption-zone { padding: 18px 18px 20px; }
 body.font-large .history-item .dst { font-size: 16px; }
 
@@ -974,10 +974,10 @@ body.welcome-shown #caption-stack { display: none; }
   .caption-zone.live::before { display: none; }
   /* Override both the default and the Large-mode font sizes. The zones
      only: a pop-out made short is asking for fewer lines, not smaller ones. */
-  .caption-zone .transcript,
-  body.font-large .caption-zone .transcript { font-size: 13px; margin-bottom: 4px; }
+  :where(.caption-zone) .caption-source,
+  :where(body.font-large) :where(.caption-zone) .caption-source { font-size: 13px; margin-bottom: 4px; }
   .caption-zone .translation,
-  body.font-large .caption-zone .translation { font-size: 20px; }
+  :where(body.font-large) :where(.caption-zone) .caption-translation { font-size: 20px; }
   #settings-panel { padding: 6px 8px; }
   .settings-form { padding: 2px 10px 10px; }
   .settings-tabs { margin-bottom: 8px; }
@@ -1018,23 +1018,73 @@ body.welcome-shown #caption-stack { display: none; }
 }
 
 /* CaptionSub: shared typography for the main window and desktop pop-out. */
-:is(#caption-stack,#caption-flow) .line {font-family:var(--font);font-weight:var(--weight);text-shadow:var(--shadow);text-align:var(--text-align);overflow-wrap:anywhere;}
-:is(#caption-stack,#caption-flow) .transcript {font-size:var(--size-a);color:var(--color-a);}
-:is(#caption-stack,#caption-flow) .translation {font-size:var(--size-b);color:var(--color-b);}
-:is(#caption-stack,#caption-flow) .transcript {font-family:var(--font-a);}
-:is(#caption-stack,#caption-flow) .translation {font-family:var(--font-b);}
-:is(#caption-stack,#caption-flow).hide-a .transcript {display:none;}
-:is(#caption-stack,#caption-flow).hide-b .translation {display:none;}
-#caption-stack .caption-zone,#caption-flow .flow-item {background:var(--bg);border-radius:14px;padding:8px 16px;}
-:is(#caption-stack,#caption-flow).b-top :is(.caption-zone,.flow-item) {display:flex;flex-direction:column-reverse;}
-#caption-style-fields .row {justify-content:space-between;}
-#caption-style-fields input:not([type=checkbox]),#caption-style-fields select {width:160px;}
-#caption-style-fields .font-picker {display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
-#caption-style-fields .font-picker select {width:min(250px,45vw);}
-#caption-style-fields .font-picker input {width:min(180px,35vw);}
-#caption-style-fields .font-search-row {justify-content:flex-start;flex-wrap:wrap;}
-#caption-style-fields .font-search-row input {width:min(250px,45vw);}
-
+:where(#caption-stack,#caption-flow) .line {font-family:var(--font);font-weight:var(--weight);text-shadow:var(--shadow);text-align:var(--text-align);overflow-wrap:anywhere;}
+:where(#caption-stack,#caption-flow) .caption-source {font-size:var(--size-a);color:var(--color-a);font-family:var(--font-a);}
+:where(#caption-stack,#caption-flow) .caption-translation {font-size:var(--size-b);color:var(--color-b);font-family:var(--font-b);}
+:where(#caption-stack,#caption-flow).hide-a .caption-source {display:none;}
+:where(#caption-stack,#caption-flow).hide-b .caption-translation {display:none;}
+:where(#caption-stack,#caption-flow) .caption-card {background:var(--bg);border-radius:var(--radius,14px);padding:8px 16px;}
+:where(#caption-stack,#caption-flow).b-top .caption-card {display:flex;flex-direction:column-reverse;}
+#caption-style-fields {display:grid;gap:12px;margin:14px 0;}
 .settings-tab[data-tab="overlay"].active {display:block;}
-#style-preview-wrap {width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:repeating-conic-gradient(#252a34 0% 25%,#353c49 0% 50%) 0/24px 24px;border:1px solid #555;margin:16px 0;}
+.style-heading {display:flex;justify-content:space-between;align-items:center;gap:16px;margin:0 0 12px;}
+.style-heading h2 {margin:0;color:#f3f4f6;font-size:20px;font-weight:650;}
+.style-heading p,.style-obs p {margin:5px 0 0;color:#858b98;font-size:12px;line-height:1.5;}
+#caption-style-presets {margin:4px 0 14px;}
+.style-section-heading h3,.style-group h3 {margin:0 0 10px;color:#c6cbd4;font-size:13px;font-weight:600;}
+.style-section-heading {display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px;}
+.style-section-heading h3 {margin:0;}
+.style-mode-tabs {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 12px;padding:4px;border:1px solid #292e38;border-radius:9px;background:#0e1015;}
+.style-mode-tabs button {display:flex;min-width:0;flex-direction:column;gap:3px;padding:9px 12px;border:1px solid transparent;border-radius:6px;background:transparent;color:#9aa2af;text-align:left;white-space:normal;}
+.style-mode-tabs button strong {font-size:12px;font-weight:600;}
+.style-mode-tabs button small {color:#79818e;font-size:10px;font-weight:400;line-height:1.35;}
+.style-mode-tabs button:hover {background:#171b23;color:#e1e5eb;}
+.style-mode-tabs button.active {border-color:#3b82f6;background:#172235;color:#eaf2ff;box-shadow:0 0 0 1px #3b82f633 inset;}
+.style-mode-tabs button.active small {color:#a9bddb;}
+.style-preset-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+.style-preset-card {display:flex;min-width:0;flex-direction:column;align-items:stretch;gap:7px;padding:8px;border:1px solid #303541;border-radius:9px;background:#12151b;color:#dfe3ea;text-align:left;white-space:normal;transition:border-color .15s ease,background .15s ease,transform .15s ease;}
+.style-preset-card:hover {border-color:#596273;background:#171b23;transform:translateY(-1px);}
+.style-preset-card.active {border-color:#3b82f6;box-shadow:0 0 0 1px #3b82f633 inset;background:#151d2a;}
+.style-preset-card strong {font-size:12px;font-weight:600;}
+.preset-description {min-height:2.8em;color:#818894;font-size:11px;line-height:1.4;}
+.style-preset-card strong,.preset-description {overflow-wrap:anywhere;}
+.preset-sample {display:flex;min-width:0;max-width:100%;min-height:78px;flex-direction:column;justify-content:center;align-items:center;gap:4px;box-sizing:border-box;padding:10px;border:1px solid #343a46;border-radius:6px;background:linear-gradient(135deg,#222833,#15181e);text-align:center;}
+.preset-sample span {display:block;font-size:11px;line-height:1.25;font-weight:700;}
+.preset-sample .caption-source {color:#fff;text-shadow:0 1px 2px #000;}
+.preset-sample .caption-translation {color:#ffe27a;text-shadow:0 1px 2px #000;}
+#style-preview-wrap {width:100%;aspect-ratio:16/9;position:relative;overflow:hidden;background:repeating-conic-gradient(#252a34 0% 25%,#353c49 0% 50%) 0/24px 24px;border:1px solid #303541;border-radius:8px;margin:0 0 12px;}
 #style-preview {width:1920px;height:1080px;position:absolute;left:0;top:0;transform-origin:top left;border:0;background:transparent;}
+.style-group {padding:13px;border:1px solid #242832;border-radius:8px;background:#101216;}
+.style-field-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;}
+.style-field {display:flex;min-width:0;flex-direction:column;gap:6px;}
+.style-field > label,.font-search-row > label {color:#c5cad3;font-size:12px;font-weight:500;}
+.style-field input:not([type=checkbox]),.style-field select {width:100%;min-width:0;box-sizing:border-box;}
+.style-field input[type=checkbox] {align-self:flex-start;margin:5px 0;accent-color:#3b82f6;}
+#caption-style-fields .font-picker {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;align-items:center;}
+#caption-style-fields .font-picker select {width:100%;min-width:0;}
+#caption-style-fields .font-picker input {width:150px;min-width:0;box-sizing:border-box;}
+#caption-style-fields .font-search-row {grid-column:1/-1;display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:8px;align-items:center;}
+#caption-style-fields .font-search-row input {width:100%;min-width:0;box-sizing:border-box;}
+.style-css-editor {padding:13px;border:1px solid #242832;border-radius:8px;background:#101216;}
+.style-css-editor summary {color:#dfe3ea;font-size:13px;font-weight:600;cursor:pointer;}
+.style-css-editor .hint {margin:10px 0 7px;}
+.style-css-editor pre {overflow:auto;margin:0 0 9px;padding:8px 10px;border:1px solid #242832;border-radius:6px;background:#0b0d11;color:#a9c1ee;font:12px/1.5 "IBM Plex Mono",Consolas,monospace;}
+.style-css-editor textarea {display:block;width:100%;min-height:190px;box-sizing:border-box;resize:vertical;background:#0b0d11;color:#dbe5f4;font:12px/1.55 "IBM Plex Mono",Consolas,monospace;tab-size:2;}
+.style-obs {margin-top:6px;padding:13px;border-top:1px solid #252a32;}
+.style-obs > label {display:block;margin-bottom:7px;color:#c5cad3;font-size:12px;font-weight:500;}
+.style-obs-controls {display:flex;gap:8px;}
+.style-obs-controls input {flex:1;min-width:0;font-size:12px;}
+#style-status {display:block;min-height:1em;margin-top:7px;color:#75c98d;font-size:12px;}
+#style-status:empty {display:none;}
+@media (max-width:760px) {
+  .style-preset-grid {grid-template-columns:repeat(2,minmax(0,1fr));}
+}
+@media (max-width:500px) {
+  .style-heading {align-items:flex-start;}
+  .style-heading h2 {font-size:17px;}
+  .style-field-grid {grid-template-columns:minmax(0,1fr);}
+  #caption-style-fields .font-search-row {grid-column:1/-1;grid-template-columns:minmax(0,1fr);}
+  #caption-style-fields .font-picker {grid-template-columns:minmax(0,1fr);}
+  #caption-style-fields .font-picker input {width:100%;}
+  .style-obs-controls {flex-direction:column;align-items:stretch;}
+}
