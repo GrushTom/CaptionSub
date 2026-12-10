@@ -732,6 +732,38 @@ body[data-translate-backend="none"] .history-item .dst {
   transition: transform 240ms ease-out;
 }
 .flow-item { padding-top: 12px; }
+
+.language-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.language-filter legend { margin-bottom: 6px; color: #ddd; }
+.language-options {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px 10px;
+}
+.language-options label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #aaa;
+  font-size: 13px;
+  cursor: pointer;
+}
+.language-options input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: #2563eb;
+}
+.language-options input:disabled { cursor: not-allowed; }
+.language-filter > .hint { grid-column: 1 / -1; margin: 2px 0 0; }
 /* No reserved line: a sentence takes room as its text arrives. */
 :where(.flow-item) .transcript { min-height: 0; margin-bottom: 4px; transition: opacity 300ms; }
 :where(.flow-item) .translation { min-height: 0; transition: color 300ms; }
@@ -987,13 +1019,13 @@ body.welcome-shown #caption-stack { display: none; }
 /* A pop-out squeezed to a strip: the translation alone. Transcript-only
    sessions have no translation, so keep the source visible instead. */
 @media (max-height: 100px) {
-  .flow-item .transcript { display: none; }
-  body[data-translate-backend="none"] .flow-item .transcript { display: block; }
+  #caption-flow:not(.hide-b) .flow-item.has-translation .transcript { display: none; }
 }
 
 /* ───────── Responsive: narrow width ───────── */
 
 @media (max-width: 600px) {
+  .language-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #settings-panel { padding: 12px 8px; }
   .settings-form { padding: 4px 14px 16px; }
   .settings-tab { grid-template-columns: minmax(0, 1fr); }

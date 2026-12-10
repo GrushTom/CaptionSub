@@ -108,13 +108,45 @@
       </div>
     </div>
     <div class="settings-tab" role="tabpanel" data-tab="session">
+    <fieldset class="row span2 language-filter">
+      <legend data-i18n>Recognized languages</legend>
+      <div id="recognition-languages" class="language-options">
+        <label><input type="checkbox" value="Chinese"><span data-i18n>Chinese</span></label>
+        <label><input type="checkbox" value="English"><span data-i18n>English</span></label>
+        <label><input type="checkbox" value="Japanese"><span data-i18n>Japanese</span></label>
+        <label><input type="checkbox" value="Korean"><span data-i18n>Korean</span></label>
+        <label><input type="checkbox" value="Spanish"><span data-i18n>Spanish</span></label>
+        <label><input type="checkbox" value="French"><span data-i18n>French</span></label>
+        <label><input type="checkbox" value="German"><span data-i18n>German</span></label>
+        <label><input type="checkbox" value="Italian"><span data-i18n>Italian</span></label>
+        <label><input type="checkbox" value="Portuguese"><span data-i18n>Portuguese</span></label>
+        <label><input type="checkbox" value="Russian"><span data-i18n>Russian</span></label>
+        <label><input type="checkbox" value="Arabic"><span data-i18n>Arabic</span></label>
+        <label><input type="checkbox" value="Vietnamese"><span data-i18n>Vietnamese</span></label>
+        <label><input type="checkbox" value="Thai"><span data-i18n>Thai</span></label>
+        <label><input type="checkbox" value="Hindi"><span data-i18n>Hindi</span></label>
+        <label><input type="checkbox" value="Indonesian"><span data-i18n>Indonesian</span></label>
+        <label><input type="checkbox" value="Turkish"><span data-i18n>Turkish</span></label>
+        <label><input type="checkbox" value="Dutch"><span data-i18n>Dutch</span></label>
+        <label><input type="checkbox" value="Polish"><span data-i18n>Polish</span></label>
+        <label><input type="checkbox" value="Cantonese"><span data-i18n>Cantonese</span></label>
+        <label><input type="checkbox" value="Czech"><span data-i18n>Czech</span></label>
+        <label><input type="checkbox" value="Danish"><span data-i18n>Danish</span></label>
+        <label><input type="checkbox" value="Filipino"><span data-i18n>Filipino</span></label>
+        <label><input type="checkbox" value="Finnish"><span data-i18n>Finnish</span></label>
+        <label><input type="checkbox" value="Icelandic"><span data-i18n>Icelandic</span></label>
+        <label><input type="checkbox" value="Malay"><span data-i18n>Malay</span></label>
+        <label><input type="checkbox" value="Norwegian"><span data-i18n>Norwegian</span></label>
+        <label><input type="checkbox" value="Swedish"><span data-i18n>Swedish</span></label>
+        <label><input type="checkbox" value="Ukrainian"><span data-i18n>Ukrainian</span></label>
+      </div>
+      <p class="hint span2" data-i18n>Leave all unchecked to use the source language setting. Selected languages are checked before captions appear, so filtered captions wait for a sentence boundary.</p>
+    </fieldset>
     <div class="row">
       <label for="source-lang-select" data-i18n>Source language</label>
-      <!-- Normal mode: 11-language <select> = intersection of what every
-           hint-accepting backend supports (qwen3-asr-flash-realtime's set).
-           Debug mode swaps in the free-text input + datalist below for
-           access to qwen-local's extra ~20 languages and any value the user
-           wants to pass through to Whisper's 70+. CSS toggles visibility. -->
+      <!-- The select lists cloud ASR language hints. Debug mode swaps in the
+           free-text input + datalist below for qwen-local's extra languages
+           and other values supported by Whisper. -->
       <select id="source-lang-select">
         <option value="auto" data-i18n>Auto-detect</option>
         <option value="Chinese" data-i18n>Chinese</option>
@@ -128,11 +160,35 @@
         <option value="Portuguese" data-i18n>Portuguese</option>
         <option value="Russian" data-i18n>Russian</option>
         <option value="Arabic" data-i18n>Arabic</option>
+        <option value="Vietnamese" data-i18n>Vietnamese</option>
+        <option value="Thai" data-i18n>Thai</option>
+        <option value="Hindi" data-i18n>Hindi</option>
+        <option value="Indonesian" data-i18n>Indonesian</option>
+        <option value="Turkish" data-i18n>Turkish</option>
+        <option value="Cantonese" data-i18n>Cantonese</option>
+        <option value="Czech" data-i18n>Czech</option>
+        <option value="Danish" data-i18n>Danish</option>
+        <option value="Filipino" data-i18n>Filipino</option>
+        <option value="Finnish" data-i18n>Finnish</option>
+        <option value="Icelandic" data-i18n>Icelandic</option>
+        <option value="Malay" data-i18n>Malay</option>
+        <option value="Norwegian" data-i18n>Norwegian</option>
+        <option value="Swedish" data-i18n>Swedish</option>
+        <option value="Ukrainian" data-i18n>Ukrainian</option>
       </select>
       <input id="source-lang-input" type="text" placeholder="auto" list="lang-options">
       <datalist id="lang-options">
         <option value="auto">
         <option value="Cantonese">
+        <option value="Czech">
+        <option value="Danish">
+        <option value="Filipino">
+        <option value="Finnish">
+        <option value="Icelandic">
+        <option value="Malay">
+        <option value="Norwegian">
+        <option value="Swedish">
+        <option value="Ukrainian">
         <option value="Vietnamese">
         <option value="Thai">
         <option value="Hindi">

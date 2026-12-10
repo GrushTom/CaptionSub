@@ -34,6 +34,7 @@ import { generateHints } from "./hints.js";
 import { cancelDownload, deleteModel, listModels, mtRouteModels, startDownload } from "./models.js";
 import { mtLangCode } from "./mt.js";
 import { Pipeline } from "./pipeline.js";
+import { normalizeRecognitionLanguages } from "./recognition-language.js";
 import { log } from "./util.js";
 import { overlay } from "./overlay.js";
 
@@ -377,7 +378,11 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
   }
 
   const targetLang = String(cfg.target_lang ?? "").trim() || DEFAULT_TARGET_LANG;
-  const sourceLang = String(cfg.source_lang ?? "auto").trim();
+  const allowedLanguages = normalizeRecognitionLanguages(cfg.allowed_languages);
+  const configuredSourceLang = String(cfg.source_lang ?? "auto").trim();
+  const sourceLang = allowedLanguages.length === 1
+    ? allowedLanguages[0]
+    : allowedLanguages.length > 1 ? "auto" : configuredSourceLang;
   const scene = String(cfg.scene ?? "").trim();
   const glossary = String(cfg.glossary ?? "").trim();
 
@@ -415,7 +420,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
     }
   }
 
-  log.info(`config: asr=${asrBackend} tr=${translateBackend} src=${JSON.stringify(sourceLang)} dst=${JSON.stringify(targetLang)} scene=${scene.length}ch gloss=${glossary.length}ch`);
+  log.info(`config: asr=${asrBackend} tr=${translateBackend} src=${JSON.stringify(sourceLang)} allowed=${JSON.stringify(allowedLanguages)} dst=${JSON.stringify(targetLang)} scene=${scene.length}ch gloss=${glossary.length}ch`);
 
   // Only construct the Gemini client when a chosen backend needs it.
   let gemini: GoogleGenAI | null = null;
@@ -431,7 +436,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
 
   // Transcript-only sessions have no second line; the overlay renders just src.
   const publishCaption = overlay.session(translateBackend !== "none");
-  const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
+  const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, allowedLanguages, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
 
   // Flush any audio that arrived before the pipeline existed, then run.
   for (const buf of preConfigAudio) pipeline.onAudio(buf);

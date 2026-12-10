@@ -74,11 +74,9 @@ export const DASHSCOPE_REALTIME_MODEL = env("DASHSCOPE_REALTIME_MODEL", "qwen3-a
 // default — tune per environment.
 export const DASHSCOPE_VAD_THRESHOLD = envFloat("DASHSCOPE_VAD_THRESHOLD", "0.5");
 
-// ISO-639-1 codes for the source-language hint passed to cloud ASR backends
-// (openai-realtime, qwen-cloud). Covers the 11 languages that
-// qwen3-asr-flash-realtime supports — the smallest superset across
-// hint-accepting backends. Keys are lowercased natural-language names matching
-// the frontend <select> values. Unknown keys fall through (pass-through).
+// ISO-639-1 codes used for ASR language hints. Keys are lowercased natural-
+// language names matching the frontend controls. Individual backends support
+// different subsets, so a hint is only passed where that backend accepts it.
 export const SOURCE_LANG_ISO: Record<string, string> = {
   chinese: "zh",
   english: "en",
@@ -91,6 +89,23 @@ export const SOURCE_LANG_ISO: Record<string, string> = {
   portuguese: "pt",
   arabic: "ar",
   russian: "ru",
+  vietnamese: "vi",
+  thai: "th",
+  hindi: "hi",
+  indonesian: "id",
+  turkish: "tr",
+  dutch: "nl",
+  polish: "pl",
+  cantonese: "yue",
+  czech: "cs",
+  danish: "da",
+  filipino: "tl",
+  finnish: "fi",
+  icelandic: "is",
+  malay: "ms",
+  norwegian: "no",
+  swedish: "sv",
+  ukrainian: "uk",
 };
 
 export const DEEPSEEK_BASE_URL = env("DEEPSEEK_BASE_URL", "https://api.deepseek.com/anthropic");

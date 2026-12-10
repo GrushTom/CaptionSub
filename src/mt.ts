@@ -10,6 +10,7 @@ import { DATA_DIR } from "./config.js";
 import { MT_MODELS, type MtModel } from "./mt-models.js";
 import type { MtWorkerData } from "./mt-worker.js";
 import { log } from "./util.js";
+import { detectRecognitionLanguage } from "./recognition-language.js";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VENDOR_DIR = join(dirname(HERE), "vendor", "bergamot");
@@ -56,9 +57,15 @@ export function mtLangCode(name: string): string | null {
   return NAME_TO_CODE.get(name.trim().toLowerCase()) ?? null;
 }
 
-// Auto source: guess by script. Latin script can't be told apart, so it's
-// taken as English.
-export function detectLang(text: string): string | null {
+// Automatic source detection uses ELD for Latin-script languages and falls
+// back to script detection when the text is too short to classify reliably.
+export function detectLang(text: string, candidateLanguages?: string[]): string | null {
+  const detected = detectRecognitionLanguage(text, candidateLanguages);
+  if (detected.reliable && detected.language) {
+    const language = detected.language === "zh" ? "zh-Hans" : detected.language;
+    if (CODES.includes(language)) return language;
+  }
+
   const scripts: Array<[RegExp, string]> = [
     [/[\p{Script=Hiragana}\p{Script=Katakana}]/u, "ja"],
     [/\p{Script=Hangul}/u, "ko"],

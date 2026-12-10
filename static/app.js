@@ -16,6 +16,7 @@ const settingsPanel = document.getElementById("settings-panel");
 const targetLangInput = document.getElementById("target-lang");
 const sourceLangSel = document.getElementById("source-lang-select");
 const sourceLangInput = document.getElementById("source-lang-input");
+const recognitionLanguagesEl = document.getElementById("recognition-languages");
 const sceneSeedInput = document.getElementById("scene-seed");
 const sceneInput = document.getElementById("scene");
 const glossaryInput = document.getElementById("glossary");
@@ -57,6 +58,7 @@ uiLangSel.addEventListener("change", () => {
 
 const LS_LANG = "livesub.targetLang";
 const LS_SRC = "livesub.sourceLang";
+const LS_RECOGNITION_LANGUAGES = "livesub.recognitionLanguages";
 const LS_INPUT = "livesub.inputSource";
 const LS_ASR = "livesub.asrBackend";
 const LS_TR = "livesub.translateBackend";
@@ -90,6 +92,23 @@ function currentSourceLang() {
     ? sourceLangInput.value : sourceLangSel.value;
   return (v || "auto").trim();
 }
+let savedRecognitionLanguages = [];
+try {
+  const saved = JSON.parse(localStorage.getItem(LS_RECOGNITION_LANGUAGES) || "[]");
+  if (Array.isArray(saved)) savedRecognitionLanguages = saved.filter((value) => typeof value === "string");
+} catch {
+  // Ignore an invalid saved filter and leave every language unchecked.
+}
+const savedRecognitionLanguageSet = new Set(savedRecognitionLanguages);
+for (const input of recognitionLanguagesEl.querySelectorAll('input[type="checkbox"]')) {
+  input.checked = savedRecognitionLanguageSet.has(input.value);
+}
+function currentRecognitionLanguages() {
+  return [...recognitionLanguagesEl.querySelectorAll('input:checked')].map((input) => input.value);
+}
+recognitionLanguagesEl.addEventListener("change", () => {
+  localStorage.setItem(LS_RECOGNITION_LANGUAGES, JSON.stringify(currentRecognitionLanguages()));
+});
 // The desktop app has no tabs but can capture what the computer plays.
 inputSourceSel.querySelector(`option[value="${desktop ? "screen" : "system"}"]`).remove();
 inputSourceSel.value = localStorage.getItem(LS_INPUT) || "mic";
@@ -724,6 +743,7 @@ function lockSettings(locked) {
   targetLangInput.disabled = locked;
   sourceLangSel.disabled = locked;
   sourceLangInput.disabled = locked;
+  for (const input of recognitionLanguagesEl.querySelectorAll('input[type="checkbox"]')) input.disabled = locked;
   inputSourceSel.disabled = locked;
   asrBackendSel.disabled = locked;
   translateBackendSel.disabled = locked;
@@ -926,7 +946,7 @@ function flowItem(s) {
   el = document.createElement("div");
   el.className = "flow-item caption-card";
   el.dataset.sid = String(s.sid);
-  el.innerHTML = '<div class="caption-skin-background" aria-hidden="true"></div><div class="line transcript caption-source"></div><div class="line translation caption-translation"></div>';
+  el.innerHTML = '<div class="caption-skin-background" aria-hidden="true"></div><div class="line transcript caption-source"><span></span></div><div class="line translation caption-translation"><span></span></div>';
   // In sid order: before the next higher one, or last.
   let next = null;
   let nextSid = Infinity;
@@ -964,9 +984,11 @@ function renderFlow(animate = true) {
     const dst = s.dst.trim();
     if (!src && !dst && !flowItems.has(s.sid)) continue;
     const el = flowItem(s);
-    const [srcEl, dstEl] = el.children;
+    const srcEl = el.querySelector(".caption-source > span");
+    const dstEl = el.querySelector(".caption-translation > span");
     if (srcEl.textContent !== src) srcEl.textContent = src;
     if (dstEl.textContent !== dst) dstEl.textContent = dst;
+    el.classList.toggle("has-translation", Boolean(dst));
     el.classList.toggle("done", s.promoted);
   }
   const grown = flowListEl.offsetHeight - before;
@@ -1307,6 +1329,7 @@ function connect() {
       type: "config",
       target_lang: (targetLangInput.value || "Chinese (Simplified)").trim(),
       source_lang: currentSourceLang(),
+      allowed_languages: currentRecognitionLanguages(),
       scene: sceneInput.value.trim(),
       glossary: glossaryInput.value.trim(),
       asr_backend: asrBackendSel.value || "gemini",

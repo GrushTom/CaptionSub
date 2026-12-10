@@ -22,6 +22,7 @@ import { WebSocket } from "ws";
 import Anthropic from "@anthropic-ai/sdk";
 import OpenAI from "openai";
 import { GoogleGenAI, Modality, ThinkingLevel, type LiveServerMessage, type Session } from "@google/genai";
+import { recognitionLanguageAllowed } from "./recognition-language.js";
 
 import {
   AUDIO_GATE_PEAK,
@@ -72,6 +73,11 @@ import { AbortError, AsyncQueue, chunkPeak, log, monotonic, sleep } from "./util
 
 // Sentinel for the Gemini recv loop's flush-tick race (see runOneAsrSession).
 const RECV_TICK = Symbol("recv-tick");
+const DASHSCOPE_SOURCE_LANGUAGES = new Set([
+  "chinese", "english", "japanese", "korean", "spanish", "french", "german", "italian", "portuguese", "russian", "arabic",
+  "vietnamese", "thai", "hindi", "indonesian", "turkish", "cantonese", "czech", "danish", "filipino", "finnish",
+  "icelandic", "malay", "norwegian", "swedish", "ukrainian",
+]);
 
 function isFile(p: string): boolean {
   try {
@@ -194,6 +200,7 @@ export interface PipelineOpts {
   gemini: GoogleGenAI | null;
   targetLang: string;
   sourceLang: string;
+  allowedLanguages: string[];
   scene: string;
   glossary: string;
   asrBackend: string;
@@ -210,6 +217,7 @@ export class Pipeline {
   private readonly gemini: GoogleGenAI | null;
   private readonly targetLang: string;
   private readonly sourceLang: string;
+  private readonly allowedLanguages: string[];
   private readonly scene: string;
   private readonly glossary: string;
   private readonly asrBackend: string;
@@ -262,6 +270,7 @@ export class Pipeline {
     this.gemini = opts.gemini;
     this.targetLang = opts.targetLang;
     this.sourceLang = opts.sourceLang;
+    this.allowedLanguages = opts.allowedLanguages;
     this.scene = opts.scene;
     this.glossary = opts.glossary;
     this.asrBackend = opts.asrBackend;
@@ -784,7 +793,9 @@ export class Pipeline {
           sample_rate: 16000,
           turn_detection: { type: "server_vad", threshold: DASHSCOPE_VAD_THRESHOLD, silence_duration_ms: 600 },
         };
-        if (src && src !== "auto") sessionCfg.input_audio_transcription = { language: SOURCE_LANG_ISO[src] ?? src };
+        if (src && src !== "auto" && DASHSCOPE_SOURCE_LANGUAGES.has(src)) {
+          sessionCfg.input_audio_transcription = { language: SOURCE_LANG_ISO[src] };
+        }
         ws.send(JSON.stringify({ type: "session.update", session: sessionCfg }));
         const lang = (sessionCfg.input_audio_transcription as { language?: string } | undefined)?.language ?? "auto";
         log.info(`dashscope: connected, model=${DASHSCOPE_REALTIME_MODEL} lang=${lang}`);
@@ -843,16 +854,19 @@ export class Pipeline {
               // the client shows the uncut rest plus the stash.
               const textConfirmed = (evt.text as string) ?? "";
               const stashPending = (evt.stash as string) ?? "";
+              const reportedLanguage = typeof evt.language === "string" ? evt.language : undefined;
               if (!textConfirmed && !stashPending) continue;
               if (this.currentSegFirstChunk === 0) this.currentSegFirstChunk = monotonic();
               if (textConfirmed.length > turnFed.length && textConfirmed.startsWith(turnFed)) {
                 this.sentenceBuffer += textConfirmed.slice(turnFed.length);
                 turnFed = textConfirmed;
                 if (/^\s/u.test(this.sentenceBuffer)) this.sentenceBuffer = this.sentenceBuffer.replace(/^\s+/u, "");
-                await this.cutSentence(true);
+                await this.cutSentence(true, reportedLanguage);
               }
               const live = (this.sentenceBuffer + stashPending).replace(/^\s+/u, "");
-              await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: live });
+              if (this.allowedLanguages.length === 0) {
+                await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: live });
+              }
               await this.maybeTriggerPartial();
             } else if (t === "conversation.item.input_audio_transcription.completed") {
               // VAD boundary + canonical transcript of the turn: dispatch what
@@ -864,9 +878,7 @@ export class Pipeline {
               this.lastChunkTime = 0;
               turnFed = "";
               if (sentence) {
-                // Sync the client's visible src to the canonical final first.
-                await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: sentence });
-                await this.dispatchSentence(sentence);
+                await this.acceptAndDispatchSentence(sentence, true, typeof evt.language === "string" ? evt.language : undefined);
               }
             } else if (t === "session.finished") {
               return;
@@ -951,7 +963,14 @@ export class Pipeline {
     // no sessionResumption (no conversational context; goAway reopens fresh).
     const transcriptionCfg: Record<string, unknown> = {};
     const src = this.sourceLang.trim().toLowerCase();
-    if (src && src !== "auto") transcriptionCfg.languageCodes = [SOURCE_LANG_ISO[src] ?? src];
+    const recognizedLanguageCodes = this.allowedLanguages
+      .map((language) => SOURCE_LANG_ISO[language.toLowerCase()])
+      .filter((code): code is string => Boolean(code));
+    if (recognizedLanguageCodes.length) {
+      transcriptionCfg.languageCodes = recognizedLanguageCodes;
+    } else if (src && src !== "auto") {
+      transcriptionCfg.languageCodes = [SOURCE_LANG_ISO[src] ?? src];
+    }
     const vocab = this.buildGeminiVocabulary();
     if (vocab.length) transcriptionCfg.customVocabulary = vocab;
     const session: Session = await this.gemini.live.connect({
@@ -1120,7 +1139,9 @@ export class Pipeline {
 
   private async onTranscriptChunk(text: string): Promise<void> {
     const now = monotonic();
-    await this.safeSendJson({ type: "transcript", sid: this.nextSid, text });
+    if (this.allowedLanguages.length === 0) {
+      await this.safeSendJson({ type: "transcript", sid: this.nextSid, text });
+    }
     if (this.currentSegFirstChunk === 0) this.currentSegFirstChunk = now;
     this.sentenceBuffer += text;
     // qwen-asr emits each token as " text" with a leading space. Without this
@@ -1150,7 +1171,7 @@ export class Pipeline {
     }
     const live = (this.sentenceBuffer + tail).replace(/^\s+/u, "");
     const sid = this.nextSid;
-    if (sid === this.liveSid ? live !== this.liveText : live !== "") {
+    if (this.allowedLanguages.length === 0 && (sid === this.liveSid ? live !== this.liveText : live !== "")) {
       await this.safeSendJson({ type: "transcript_replace", sid, text: live });
       this.liveSid = sid;
       this.liveText = live;
@@ -1164,10 +1185,9 @@ export class Pipeline {
   // true when the caller should not go on to partial translation. syncClient
   // first overwrites the client's line with exactly the dispatched text, for
   // callers whose client line also holds text that is not part of it.
-  private async cutSentence(syncClient: boolean): Promise<boolean> {
+  private async cutSentence(syncClient: boolean, reportedLanguage?: string): Promise<boolean> {
     const dispatch = async (sentence: string): Promise<void> => {
-      if (syncClient) await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: sentence });
-      await this.dispatchSentence(sentence);
+      await this.acceptAndDispatchSentence(sentence, syncClient, reportedLanguage);
     };
     // 1) hard-punctuation cut — preferred boundary.
     let idx = findLastPunct(this.sentenceBuffer, false);
@@ -1211,6 +1231,7 @@ export class Pipeline {
   }
 
   private async maybeTriggerPartial(): Promise<void> {
+    if (this.allowedLanguages.length > 0) return;
     const backendCfg = getTranslateBackend(this.translateBackend);
     const sdk = backendCfg?.sdk;
     if (sdk !== "anthropic" && sdk !== "openai" && sdk !== "bergamot") return;
@@ -1258,7 +1279,19 @@ export class Pipeline {
     const rest = this.sentenceBuffer.trim();
     this.sentenceBuffer = "";
     this.lastChunkTime = 0;
-    if (rest) await this.dispatchSentence(rest);
+    if (rest) await this.acceptAndDispatchSentence(rest, false);
+  }
+
+  private async acceptAndDispatchSentence(sentence: string, syncClient: boolean, reportedLanguage?: string): Promise<void> {
+    if (!recognitionLanguageAllowed(sentence, this.allowedLanguages, reportedLanguage)) {
+      this.currentSegStart = monotonic();
+      this.currentSegFirstChunk = 0;
+      return;
+    }
+    if (this.allowedLanguages.length > 0 || syncClient) {
+      await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: sentence });
+    }
+    await this.dispatchSentence(sentence);
   }
 
   private async idleFlushLoop(): Promise<void> {
@@ -1549,7 +1582,7 @@ export class Pipeline {
   private async translateOneLocal(sid: number, rev: number, text: string, metrics: Metrics, signal?: AbortSignal): Promise<string> {
     const to = this.mtTarget;
     if (!to) throw new Error(`no local translation model for target ${JSON.stringify(this.targetLang)}`);
-    const from = this.mtSource ?? detectLang(text);
+    const from = this.mtSource ?? detectLang(text, this.allowedLanguages);
     const route = from ? mtRoute(from, to) : null;
     let out = text;
     if (route && route.length > 0 && route.every(mtModelReady)) {

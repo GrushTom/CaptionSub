@@ -6,10 +6,10 @@
 
 [下载最新版本](https://github.com/GrushTom/CaptionSub/releases/latest)
 
-Windows x64 安装包：`release/CaptionSub-Setup-0.5.4.exe`。免安装运行：`release/win-unpacked/CaptionSub.exe`（保留整个 win-unpacked 文件夹）。
+Windows x64 安装包：`release/CaptionSub-Setup-0.5.5.exe`。免安装运行：`release/win-unpacked/CaptionSub.exe`（保留整个 win-unpacked 文件夹）。
 
 1. 启动 CaptionSub，在「设置 → 后端」选择 Qwen（小，本地），即 **Qwen3-ASR 0.6B**。继续使用 livesub 的共享模型缓存，避免重复下载。Windows 默认模型目录为 `%LOCALAPPDATA%\livesub\models\qwen3-asr-0.6b-q8`。
-2. 选择麦克风或系统声音，点击开始。只要原文时，将翻译后端设为「无翻译」（OBS 只显示识别到的原文）；本地翻译需要另外下载对应语言模型，云翻译需要配置 API Key。
+2. 选择麦克风或系统声音，点击开始。在「设置 → 会话」中勾选要识别的语言；未勾选语言的内容会在生成字幕和翻译前过滤。启用筛选后，字幕会在整句完成并通过语言检查后显示。全部不勾选时使用「源语言」设置，该设置默认为自动检测。只要原文时，将翻译后端设为「无翻译」（OBS 只显示识别到的原文）；本地翻译需要另外下载对应语言模型，云翻译需要配置 API Key。
 3. 「设置 → 字幕样式 / OBS」提供经典模式和气泡模式。经典模式仅调整文字样式，气泡模式提供内置气泡和多种插画面板。选择预设后，可分别设置主字体和译文字体、搜索本机字体，调整字号、颜色、描边、背景、双行顺序、可见性、位置、宽度、行数、历史句数和隐藏延迟，也可添加自定义 CSS。设置自动保存，并应用于主窗口、置顶弹窗和 OBS。
 4. 点击「复制 OBS 地址」，在 OBS 添加「浏览器」来源，将地址粘贴到 URL，宽度设为 1920、高度设为 1080。无需窗口捕获或色度抠像。关闭并重新打开浏览器源会同步当前字幕，断线自动重连。
 5. 保持 CaptionSub 运行。停止识别或清空会清除 OBS 字幕。多个识别会话同时运行时，OBS 跟随最后开始的会话。
