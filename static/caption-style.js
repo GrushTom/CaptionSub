@@ -70,7 +70,11 @@ function getSkinImage(src, stage) {
       for (const waitingStage of entry.waiters) renderStageSkins(waitingStage);
       entry.waiters.clear();
     };
+    img.onerror = () => {
+      if (imageCache.get(src) === entry) imageCache.delete(src);
+    };
     img.src = src;
+    if (img.complete && img.naturalWidth > 0) entry.loaded = true;
     imageCache.set(src, entry);
   }
   if (entry.loaded && entry.img.naturalWidth > 0) return entry.img;
@@ -360,7 +364,16 @@ function ensureStageObservers(stage) {
     });
   }
   if (typeof view.MutationObserver === "function") {
-    state.mutationObserver = new view.MutationObserver(() => {
+    const isSkinVisual = (node) =>
+      node instanceof view.Element &&
+      (node.classList.contains("caption-skin-canvas") || node.classList.contains("caption-bubble-svg"));
+    state.mutationObserver = new view.MutationObserver((records) => {
+      const hasExternal = records.some((record) => {
+        for (const node of record.addedNodes) if (!isSkinVisual(node)) return true;
+        for (const node of record.removedNodes) if (!isSkinVisual(node)) return true;
+        return false;
+      });
+      if (!hasExternal) return;
       observeStageCards(stage, state);
       for (const card of state.observed) renderCardSkin(card, stage, state.style);
     });
@@ -392,7 +405,8 @@ export function applyCaptionStyle(root, stage, s) {
     customStyle.id = "captionsub-custom-style";
     doc.head.append(customStyle);
   }
-  customStyle.textContent = s.customCss || "";
+  const nextCss = s.customCss || "";
+  if (customStyle.textContent !== nextCss) customStyle.textContent = nextCss;
   stage.dataset.mode = s.mode || "classic";
   stage.dataset.preset = s.presetId || "classic";
   const set = (k, v) => root.style.setProperty(k, v);
@@ -433,5 +447,7 @@ export function applyCaptionStyle(root, stage, s) {
 
   const state = ensureStageObservers(stage);
   state.style = s;
+  const activeSkin = s.mode === "bubble" ? NOWSUB_SKINS[s.presetId] : null;
+  if (activeSkin?.kind === "image") getSkinImage(activeSkin.src, stage);
   renderStageSkins(stage);
 }

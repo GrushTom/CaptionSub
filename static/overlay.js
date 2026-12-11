@@ -1,9 +1,14 @@
-import { applyCaptionStyle, syncCaptionSkins } from "./caption-style.js";
+import { applyCaptionStyle } from "./caption-style.js?v=2";
 const stage=document.getElementById("stage");
-let timer;
+const isPreview=location.search==="?preview";
+let timer,seenAssetVersion=null;
 function render(data) {
+  if(!isPreview && typeof data.assetVersion==="string" && data.assetVersion) {
+    // Reload automatically when the server's overlay assets change after an update.
+    if(seenAssetVersion && seenAssetVersion!==data.assetVersion) { location.reload(); return; }
+    seenAssetVersion=data.assetVersion;
+  }
   clearTimeout(timer);
-  applyCaptionStyle(document.documentElement,stage,data.style);
   stage.replaceChildren();
   // Transcript-only sessions have no translation: the live source is the
   // whole caption, and an empty .b line would only add a gap.
@@ -28,13 +33,13 @@ function render(data) {
     stage.append(card);
   }
   const hasCaption=data.segments.length>0 || preview!==null;
-  syncCaptionSkins(stage);
+  applyCaptionStyle(document.documentElement,stage,data.style);
   const touched=preview?.touched??data.touched;
   const remaining=data.style.hideAfterSec*1000-(Date.now()-touched);
   stage.classList.toggle("hidden",!hasCaption || (data.style.hideAfterSec>0 && remaining<=0));
   if(data.style.hideAfterSec>0 && remaining>0)timer=setTimeout(()=>stage.classList.add("hidden"),remaining);
 }
-if(location.search==="?preview") {
+if(isPreview) {
   document.body.classList.add("preview");
   window.addEventListener("message",e=>{if(e.origin===location.origin && e.source===parent && e.data?.type==="caption-preview")render(e.data.payload);});
   parent.postMessage({type:"caption-preview-ready"},location.origin);

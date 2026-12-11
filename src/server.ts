@@ -77,7 +77,12 @@ function serveStatic(res: ServerResponse, rel: string): void {
     res.writeHead(404).end("not found");
     return;
   }
-  res.writeHead(200, { "Content-Type": MIME[extname(filePath)] ?? "application/octet-stream" });
+  const ext = extname(filePath);
+  const cacheControl = [".html", ".js", ".mjs", ".css"].includes(ext) ? "no-store" : "no-cache";
+  res.writeHead(200, {
+    "Content-Type": MIME[ext] ?? "application/octet-stream",
+    "Cache-Control": cacheControl,
+  });
   res.end(buf);
 }
 

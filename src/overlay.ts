@@ -1,9 +1,23 @@
 // Read-only OBS stream. The capability token never authorizes API or ASR access.
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import type { IncomingMessage, ServerResponse } from "node:http";
-import { ROOT } from "./config.js";
+import { ROOT, STATIC_DIR } from "./config.js";
+
+function computeAssetVersion(): string {
+  const hash = createHash("sha256");
+  for (const name of ["overlay.html", "overlay.css", "caption-skins.css", "overlay.js", "caption-style.js"]) {
+    try {
+      hash.update(name);
+      hash.update(readFileSync(join(STATIC_DIR, name)));
+    } catch {
+      /* ignore missing file in minimal test setups */
+    }
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+const assetVersion = computeAssetVersion();
 
 const defaults = {mode:"classic",presetId:"classic",customCss:"",fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,borderRadius:14,maxLines:2,maxWidthPct:90,bottomOffset:60,vPos:"bottom",align:"center",showA:true,showB:true,layout:"a-top",historyLines:0,hideAfterSec:8};
 const presetIds = ["classic","clean","broadcast","cinema","terminal","comic-bubble","group-chat","first-snow","honey-pudding","mint-soda","moon-letter","sakura-story","starrail-protocol","strawberry-milk","custom"];
@@ -43,7 +57,7 @@ save();
 type Segment = {id:number,src:string,dst:string,rev:number,pending:string|null};
 let segments: Segment[]=[], preview: {id:number,text:string,touched:number}|null=null, touched=0, generation=0, translate=true;
 const clients=new Set<ServerResponse>();
-const snapshot=()=>({style,segments,preview,touched,translate});
+const snapshot=()=>({style,segments,preview,touched,translate,assetVersion});
 function send(res:ServerResponse) {if(res.writableLength>262144) {res.destroy();clients.delete(res);return;}res.write(`data: ${JSON.stringify(snapshot())}\n\n`);}
 function broadcast(){for(const res of clients) send(res);}
 function publish(e:Record<string,unknown>) {
@@ -86,7 +100,7 @@ export const overlay={
       const heartbeat=setInterval(()=>res.write(": heartbeat\n\n"),15000);req.on("close",()=>{clearInterval(heartbeat);clients.delete(res);});return true;
     }
     if(path!=="/api/overlay")return false;
-    if(req.method==="GET"){json(res,200,{style,defaults,path:`/static/overlay.html#${token}`});return true;}
+    if(req.method==="GET"){json(res,200,{style,defaults,path:`/static/overlay.html?v=${assetVersion}#${token}`});return true;}
     if(req.method!=="POST"){res.writeHead(405).end();return true;}
     if(!(req.headers["content-type"]??"").startsWith("application/json")){res.writeHead(415).end();return true;}
     let body="";req.on("data",chunk=>{body+=chunk;if(body.length>65536)req.destroy();});req.on("end",()=>{
