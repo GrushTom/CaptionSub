@@ -1,4 +1,4 @@
-import { applyCaptionStyle } from "./caption-style.js";
+import { applyCaptionStyle, syncCaptionSkins } from "./caption-style.js";
 import { t, tNodes, applyI18n, setUiLang, savedUiLang, UI_LANGS } from "./i18n.js";
 
 const toggleBtn = document.getElementById("toggle");
@@ -13,10 +13,14 @@ const prevTranslationEl = document.getElementById("prev-translation");
 const historyEl = document.getElementById("history");
 const settingsToggleBtn = document.getElementById("settings-toggle");
 const settingsPanel = document.getElementById("settings-panel");
+const themeToggleBtn = document.getElementById("theme-toggle");
 const targetLangInput = document.getElementById("target-lang");
 const sourceLangSel = document.getElementById("source-lang-select");
 const sourceLangInput = document.getElementById("source-lang-input");
 const recognitionLanguagesEl = document.getElementById("recognition-languages");
+const obsCaptionModeInputs = [...document.querySelectorAll('input[name="obs-caption-mode"]')];
+const captionDraftEl = document.getElementById("caption-draft");
+const draftTranscriptEl = document.getElementById("draft-transcript");
 const sceneSeedInput = document.getElementById("scene-seed");
 const sceneInput = document.getElementById("scene");
 const glossaryInput = document.getElementById("glossary");
@@ -48,6 +52,23 @@ for (const [code, name] of UI_LANGS) uiLangSel.append(new Option(name, code));
 uiLangSel.value = savedUiLang();
 if (!uiLangSel.value) uiLangSel.value = "auto";
 setUiLang(uiLangSel.value);
+function applyTheme(theme) {
+  const selectedTheme = theme === "light" ? "light" : "dark";
+  document.body.dataset.theme = selectedTheme;
+  const metaThemeColor = document.querySelector('meta[name="theme-color"]');
+  if (metaThemeColor) metaThemeColor.content = selectedTheme === "light" ? "#eef1f8" : "#0d111a";
+  const title = selectedTheme === "dark" ? t("Switch to light theme") : t("Switch to dark theme");
+  themeToggleBtn.title = title;
+  themeToggleBtn.setAttribute("aria-label", title);
+  desktop?.setTitleBarTheme?.(selectedTheme);
+}
+
+applyTheme(localStorage.getItem("livesub.theme") || "dark");
+themeToggleBtn.addEventListener("click", () => {
+  const nextTheme = document.body.dataset.theme === "dark" ? "light" : "dark";
+  localStorage.setItem("livesub.theme", nextTheme);
+  applyTheme(nextTheme);
+});
 // Code-written text (no data-i18n, which a language switch would reset).
 setToggleState(false);
 setStatus("idle");
@@ -59,6 +80,7 @@ uiLangSel.addEventListener("change", () => {
 const LS_LANG = "livesub.targetLang";
 const LS_SRC = "livesub.sourceLang";
 const LS_RECOGNITION_LANGUAGES = "livesub.recognitionLanguages";
+const LS_OBS_CAPTION_MODE = "livesub.obsCaptionMode";
 const LS_INPUT = "livesub.inputSource";
 const LS_ASR = "livesub.asrBackend";
 const LS_TR = "livesub.translateBackend";
@@ -109,6 +131,16 @@ function currentRecognitionLanguages() {
 recognitionLanguagesEl.addEventListener("change", () => {
   localStorage.setItem(LS_RECOGNITION_LANGUAGES, JSON.stringify(currentRecognitionLanguages()));
 });
+const savedObsCaptionMode = localStorage.getItem(LS_OBS_CAPTION_MODE) === "preview" ? "preview" : "filtered";
+for (const input of obsCaptionModeInputs) input.checked = input.value === savedObsCaptionMode;
+function currentObsCaptionMode() {
+  return obsCaptionModeInputs.find((input) => input.checked)?.value === "preview" ? "preview" : "filtered";
+}
+for (const input of obsCaptionModeInputs) {
+  input.addEventListener("change", () => {
+    localStorage.setItem(LS_OBS_CAPTION_MODE, currentObsCaptionMode());
+  });
+}
 // The desktop app has no tabs but can capture what the computer plays.
 inputSourceSel.querySelector(`option[value="${desktop ? "screen" : "system"}"]`).remove();
 inputSourceSel.value = localStorage.getItem(LS_INPUT) || "mic";
@@ -719,6 +751,7 @@ showSettingsTab(localStorage.getItem(LS_SETTINGS_TAB) || "session");
 
 settingsToggleBtn.addEventListener("click", () => {
   settingsPanel.hidden = !settingsPanel.hidden;
+  settingsToggleBtn.setAttribute("aria-expanded", String(!settingsPanel.hidden));
   document.body.classList.toggle("settings-open", !settingsPanel.hidden);
 });
 
@@ -744,6 +777,7 @@ function lockSettings(locked) {
   sourceLangSel.disabled = locked;
   sourceLangInput.disabled = locked;
   for (const input of recognitionLanguagesEl.querySelectorAll('input[type="checkbox"]')) input.disabled = locked;
+  for (const input of obsCaptionModeInputs) input.disabled = locked;
   inputSourceSel.disabled = locked;
   asrBackendSel.disabled = locked;
   translateBackendSel.disabled = locked;
@@ -799,6 +833,25 @@ let lastServerPeak = 0;
 
 // Sentence map: sid -> {sid, src, dst, srcDone, dstDone, archived}
 const sentences = new Map();
+let previewSid = null;
+function clearCaptionDraft(sid) {
+  if (sid != null && previewSid !== sid) return;
+  previewSid = null;
+  draftTranscriptEl.textContent = "";
+  captionDraftEl.hidden = true;
+}
+
+function renderCaptionDraft(sid, text) {
+  if (!text) {
+    clearCaptionDraft(sid);
+    return;
+  }
+  if (sentences.has(sid) || (previewSid !== null && sid < previewSid)) return;
+  previewSid = sid;
+  draftTranscriptEl.textContent = text;
+  captionDraftEl.hidden = false;
+}
+
 // Which sid is currently shown in the PREV zone. Sentences live in three
 // places linearly: CURRENT zone (in-flight) → PREV zone (just finalized,
 // stable, animated slide-in) → HISTORY list (older). prev_revised events
@@ -815,6 +868,13 @@ flowEl.className = "caption-stage";
 window.addEventListener("captionsub-style", e => applyCaptionStyle(flowEl, flowEl, e.detail));
 flowEl.innerHTML = '<div class="flow-clip"><div class="flow-list"></div></div>';
 const flowListEl = flowEl.querySelector(".flow-list");
+const flowDraftEl = captionDraftEl.cloneNode(true);
+flowDraftEl.removeAttribute("id");
+flowDraftEl.classList.add("flow-draft");
+const flowDraftTextEl = flowDraftEl.querySelector(".caption-source > span");
+flowDraftTextEl.removeAttribute("id");
+const flowDraftLabelEl = flowDraftEl.querySelector("[data-i18n]");
+flowListEl.append(flowDraftEl);
 const flowItems = new Map();  // sid -> element
 let flowOpen = false;
 let flowFloor = -Infinity;    // sentences up to this sid are not (or no longer) shown
@@ -822,9 +882,14 @@ let flowFloor = -Infinity;    // sentences up to this sid are not (or no longer)
 function setStatus(msg, vars) {
   statusMsg = [msg, vars];
   statusEl.textContent = t(msg, vars);
+  const state = msg === "listening" ? "listening"
+    : msg.startsWith("error") || msg === "disconnected" ? "error"
+      : msg === "idle" ? "idle" : "pending";
+  statusEl.parentElement.dataset.state = state;
 }
 
 function setToggleState(rec) {
+  toggleBtn.setAttribute("aria-label", t(rec ? "Stop" : "Start"));
   toggleBtn.querySelector(".icon").textContent = rec ? "■" : "▶";
   toggleBtn.querySelector(".label-start").textContent = t("Start");
   toggleBtn.querySelector(".label-stop").textContent = t("Stop");
@@ -948,7 +1013,7 @@ function flowItem(s) {
   el.dataset.sid = String(s.sid);
   el.innerHTML = '<div class="caption-skin-background" aria-hidden="true"></div><div class="line transcript caption-source"><span></span></div><div class="line translation caption-translation"><span></span></div>';
   // In sid order: before the next higher one, or last.
-  let next = null;
+  let next = flowDraftEl;
   let nextSid = Infinity;
   for (const [sid, other] of flowItems) {
     if (sid > s.sid && sid < nextSid) {
@@ -966,7 +1031,8 @@ function renderFlow(animate = true) {
   // Drop what has scrolled out of sight. The list hangs from the bottom
   // edge, so taking items off its top moves nothing.
   const hidden = flowListEl.offsetHeight - flowEl.clientHeight - 60;
-  for (let el = flowListEl.firstElementChild; el && flowListEl.childElementCount > 1; el = flowListEl.firstElementChild) {
+  for (let el = flowListEl.firstElementChild; el !== flowDraftEl; el = flowListEl.firstElementChild) {
+    if (el.nextElementSibling === flowDraftEl) break;
     if (el.offsetTop + el.offsetHeight > hidden) break;
     if (el.dataset.sid) {
       flowFloor = Math.max(flowFloor, Number(el.dataset.sid));
@@ -991,6 +1057,9 @@ function renderFlow(animate = true) {
     el.classList.toggle("has-translation", Boolean(dst));
     el.classList.toggle("done", s.promoted);
   }
+  const draft = draftTranscriptEl.textContent;
+  if (flowDraftTextEl.textContent !== draft) flowDraftTextEl.textContent = draft;
+  flowDraftEl.hidden = previewSid === null;
   const grown = flowListEl.offsetHeight - before;
   if (grown === 0) return;
   // The new height lands at once; start from where the text was and let it
@@ -1014,7 +1083,8 @@ function retireFlow() {
 }
 
 function clearFlow() {
-  flowListEl.replaceChildren();
+  flowListEl.replaceChildren(flowDraftEl);
+  flowDraftEl.hidden = true;
   flowItems.clear();
   flowFloor = -Infinity;
 }
@@ -1330,6 +1400,7 @@ function connect() {
       target_lang: (targetLangInput.value || "Chinese (Simplified)").trim(),
       source_lang: currentSourceLang(),
       allowed_languages: currentRecognitionLanguages(),
+      obs_caption_mode: currentObsCaptionMode(),
       scene: sceneInput.value.trim(),
       glossary: glossaryInput.value.trim(),
       asr_backend: asrBackendSel.value || "gemini",
@@ -1348,6 +1419,7 @@ function connect() {
   };
 
   sock.onmessage = (e) => {
+    if (ws !== sock) return;
     let msg;
     try { msg = JSON.parse(e.data); } catch { return; }
     switch (msg.type) {
@@ -1360,9 +1432,21 @@ function connect() {
         break;
       case "transcript": {
         gotTranscript = true;
+        clearCaptionDraft(msg.sid);
         const s = getOrCreate(msg.sid);
         s.src += msg.text;
         render();
+        break;
+      }
+      case "transcript_preview": {
+        gotTranscript = true;
+        renderCaptionDraft(msg.sid, msg.text);
+        renderFlow();
+        break;
+      }
+      case "preview_clear": {
+        clearCaptionDraft(msg.sid);
+        renderFlow();
         break;
       }
       case "transcript_replace": {
@@ -1370,6 +1454,7 @@ function connect() {
         // revises itself mid-segment (DashScope qwen3-asr-flash-realtime).
         // Overwrite src wholesale instead of appending.
         gotTranscript = true;
+        clearCaptionDraft(msg.sid);
         const s = getOrCreate(msg.sid);
         s.src = msg.text;
         render();
@@ -1521,6 +1606,7 @@ function connect() {
 // Move on-screen sentences into history and drop their state: each
 // connection restarts sids at 0, so stale entries would catch new sentences.
 function retireSentences() {
+  clearCaptionDraft();
   const onScreen = [...sentences.values()]
     .filter((s) => !s.archived && (s.sid === prevSlotSid || s.src.trim()))
     .sort((a, b) => a.sid - b.sid);
@@ -1532,6 +1618,7 @@ function retireSentences() {
   prevSlotSid = null;
   sentences.clear();
   retireFlow();
+  renderFlow(false);
   for (const item of historyEl.querySelectorAll(".history-item[data-sid]")) {
     item.removeAttribute("data-sid");
   }
@@ -1611,6 +1698,7 @@ clearBtn.addEventListener("click", () => {
   prevCardEl.hidden = true;
   prevCardEl.classList.remove("entering");
   prevSlotSid = null;
+  clearCaptionDraft();
   renderWelcome();
 });
 
@@ -1622,6 +1710,7 @@ clearBtn.addEventListener("click", () => {
 const pipBtn = document.getElementById("pip");
 const pipNoteEl = document.getElementById("pip-note");
 const captionStackEl = document.getElementById("caption-stack");
+const captionCanvasEl = captionStackEl.parentElement;
 // Mirrored to the PiP body, for the caption text's CSS.
 const PIP_BODY_CLASSES = ["font-large", "debug-mode"];
 let pipWindow = null;
@@ -1630,12 +1719,13 @@ function syncPipBody() {
   if (!pipWindow) return;
   const body = pipWindow.document.body;
   for (const c of PIP_BODY_CLASSES) body.classList.toggle(c, document.body.classList.contains(c));
+  body.dataset.theme = document.body.dataset.theme || "dark";
   if (document.body.dataset.translateBackend) {
     body.dataset.translateBackend = document.body.dataset.translateBackend;
   }
 }
 new MutationObserver(syncPipBody).observe(document.body, {
-  attributes: true, attributeFilter: ["class", "data-translate-backend"],
+  attributes: true, attributeFilter: ["class", "data-translate-backend", "data-theme"],
 });
 
 // In the desktop app, a same-origin about:blank window that the main process
@@ -1653,6 +1743,7 @@ async function requestPopout() {
   const close = win.document.createElement("button");
   close.className = "overlay-close secondary";
   close.textContent = "✕";
+  close.setAttribute("aria-label", t("Close pop-out"));
   close.addEventListener("click", () => win.close());
   win.document.body.append(close);
   win.addEventListener("keydown", (e) => {
@@ -1670,6 +1761,7 @@ async function openPip() {
   const skinLink = win.document.createElement("link");
   skinLink.rel = "stylesheet";
   skinLink.href = new URL("static/caption-skins.css", document.baseURI).href;
+  skinLink.addEventListener("load", () => syncCaptionSkins(flowEl));
   win.document.head.append(skinLink);
   win.document.title = "CaptionSub";
   pipWindow = win;
@@ -1677,6 +1769,7 @@ async function openPip() {
   // The two-zone stack leaves the page; the window gets the one-card flow,
   // starting with the last few sentences.
   captionStackEl.remove();
+  captionCanvasEl.hidden = true;
   win.document.body.append(flowEl);
   const customStyle = document.getElementById("captionsub-custom-style");
   if (customStyle) win.document.head.append(customStyle.cloneNode(true));
@@ -1684,8 +1777,11 @@ async function openPip() {
   flowFloor = sids.length > 6 ? sids[sids.length - 7] : -Infinity;
   flowOpen = true;
   renderFlow(false);
+  syncCaptionSkins(flowEl);
+  win.addEventListener("resize", () => syncCaptionSkins(flowEl));
   pipNoteEl.hidden = false;
   pipBtn.classList.add("active");
+  pipBtn.setAttribute("aria-pressed", "true");
   // Closed from its own button, or the opener navigated away.
   win.addEventListener("pagehide", () => {
     if (pipWindow !== win) return;
@@ -1693,9 +1789,12 @@ async function openPip() {
     flowOpen = false;
     flowEl.remove();
     clearFlow();
-    pipNoteEl.before(captionStackEl);
+    captionCanvasEl.append(captionStackEl);
+    captionCanvasEl.hidden = false;
+    syncCaptionSkins(captionStackEl);
     pipNoteEl.hidden = true;
     pipBtn.classList.remove("active");
+    pipBtn.setAttribute("aria-pressed", "false");
   });
 }
 
@@ -1924,6 +2023,8 @@ function welcomeReady(summary) {
 function refreshLanguage() {
   setToggleState(recording);
   setStatus(...statusMsg);
+  applyTheme(document.body.dataset.theme);
+  flowDraftLabelEl.textContent = t("Recognizing");
   welcomeKey = "";
   loadBackends();  // option labels; re-renders the welcome card
   loadModels();

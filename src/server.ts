@@ -45,6 +45,7 @@ const MIME: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
   ".png": "image/png",
+  ".webp": "image/webp",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
@@ -379,6 +380,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
 
   const targetLang = String(cfg.target_lang ?? "").trim() || DEFAULT_TARGET_LANG;
   const allowedLanguages = normalizeRecognitionLanguages(cfg.allowed_languages);
+  const obsCaptionMode = cfg.obs_caption_mode === "preview" ? "preview" : "filtered";
   const configuredSourceLang = String(cfg.source_lang ?? "auto").trim();
   const sourceLang = allowedLanguages.length === 1
     ? allowedLanguages[0]
@@ -420,7 +422,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
     }
   }
 
-  log.info(`config: asr=${asrBackend} tr=${translateBackend} src=${JSON.stringify(sourceLang)} allowed=${JSON.stringify(allowedLanguages)} dst=${JSON.stringify(targetLang)} scene=${scene.length}ch gloss=${glossary.length}ch`);
+  log.info(`config: asr=${asrBackend} tr=${translateBackend} src=${JSON.stringify(sourceLang)} allowed=${JSON.stringify(allowedLanguages)} obs=${obsCaptionMode} dst=${JSON.stringify(targetLang)} scene=${scene.length}ch gloss=${glossary.length}ch`);
 
   // Only construct the Gemini client when a chosen backend needs it.
   let gemini: GoogleGenAI | null = null;
@@ -436,7 +438,7 @@ function startSession(ws: WebSocket, firstData: Buffer, preConfigAudio: Buffer[]
 
   // Transcript-only sessions have no second line; the overlay renders just src.
   const publishCaption = overlay.session(translateBackend !== "none");
-  const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, allowedLanguages, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
+  const pipeline = new Pipeline({ onCaption: publishCaption, clientWs: ws, gemini, targetLang, sourceLang, allowedLanguages, obsCaptionMode, scene, glossary, asrBackend, translateBackend, qwenChunkSec, qwenDevice });
 
   // Flush any audio that arrived before the pipeline existed, then run.
   for (const buf of preConfigAudio) pipeline.onAudio(buf);

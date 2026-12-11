@@ -33,23 +33,24 @@ const modes=[
 ];
 
 const presets=[
-  {id:"classic",mode:"classic",name:"Classic outline",description:"High contrast with a familiar live-caption look.",values:{fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,borderRadius:14}},
-  {id:"clean",mode:"classic",name:"Clean",description:"Lightweight text with a soft, compact panel.",values:{fontWeight:600,sizeA:34,sizeB:42,colorA:"#ffffff",colorB:"#a7f3d0",strokeWidth:0.5,strokeColor:"#000000",bgColor:"#101820",bgOpacity:0.68,borderRadius:8}},
-  {id:"broadcast",mode:"classic",name:"Broadcast",description:"Bold color and a clear rounded backdrop.",values:{fontWeight:800,sizeA:36,sizeB:44,colorA:"#ffffff",colorB:"#67e8f9",strokeWidth:1,strokeColor:"#07111d",bgColor:"#07111d",bgOpacity:0.86,borderRadius:20}},
-  {id:"cinema",mode:"classic",name:"Cinema",description:"Warm subtitles with a crisp dark outline.",values:{fontWeight:700,sizeA:38,sizeB:46,colorA:"#fff7ed",colorB:"#fbbf75",strokeWidth:3,strokeColor:"#17110d",bgColor:"#000000",bgOpacity:0,borderRadius:2}},
-  {id:"terminal",mode:"classic",name:"Terminal",description:"Square monospace lettering with a soft green glow.",values:{fontFamilyA:"Consolas",fontFamilyB:"Consolas",fontWeight:600,sizeA:36,sizeB:32,colorA:"#d8ffe8",colorB:"#94ffc4",strokeWidth:1,strokeColor:"#04150b",bgColor:"#031109",bgOpacity:0,borderRadius:0}},
-  {id:"comic-bubble",mode:"bubble",name:"Comic Bubble",description:"The built-in white comic speech bubble.",values:{fontWeight:700,sizeA:38,sizeB:32,colorA:"#000000",colorB:"#000000",strokeWidth:3,strokeColor:"#111111",bgColor:"#ffffff",bgOpacity:1,borderRadius:40}},
-  {id:"group-chat",mode:"bubble",name:"Group Chat Bubble",description:"The pale blue chat bubble with a group avatar.",values:{fontWeight:700,sizeA:34,sizeB:36,colorA:"#172b48",colorB:"#172b48",strokeWidth:1,strokeColor:"#c6d8f5",bgColor:"#edf4ff",bgOpacity:1,borderRadius:22}},
-  {id:"first-snow",mode:"bubble",name:"First Snow Letter",description:"An icy blue letter panel with soft snowy accents.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#253959",colorB:"#5276a3",strokeWidth:2,strokeColor:"#abcce9",bgColor:"#eff7ff",bgOpacity:1,borderRadius:18}},
-  {id:"honey-pudding",mode:"bubble",name:"Honey Pudding",description:"A warm custard panel with caramel edging.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#6c351b",colorB:"#9b572c",strokeWidth:2,strokeColor:"#c88335",bgColor:"#fff0c7",bgOpacity:1,borderRadius:24}},
-  {id:"mint-soda",mode:"bubble",name:"Mint Soda",description:"A fresh mint panel dotted with soda bubbles.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#205847",colorB:"#37836c",strokeWidth:2,strokeColor:"#74cdb0",bgColor:"#e5fbf2",bgOpacity:1,borderRadius:26}},
-  {id:"moon-letter",mode:"bubble",name:"Moonlit Letter",description:"A midnight blue letter panel with a golden moon.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#f7e6bf",colorB:"#e4c77e",strokeWidth:1.5,strokeColor:"#c4a765",bgColor:"#182642",bgOpacity:1,borderRadius:12}},
-  {id:"sakura-story",mode:"bubble",name:"Sakura Story",description:"A soft pink panel with falling cherry blossoms.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#662847",colorB:"#a34f75",strokeWidth:2,strokeColor:"#e9a8c2",bgColor:"#fff0f6",bgOpacity:1,borderRadius:28}},
-  {id:"starrail-protocol",mode:"bubble",name:"Starrail Protocol",description:"A deep-space panel traced with signal lines.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#e7f3ff",colorB:"#9ed8ff",strokeWidth:1.5,strokeColor:"#78bfe8",bgColor:"#151532",bgOpacity:0.97,borderRadius:8}},
-  {id:"strawberry-milk",mode:"bubble",name:"Strawberry Cream",description:"A creamy pink panel with a soft berry edge.",values:{fontWeight:700,sizeA:36,sizeB:32,colorA:"#69283d",colorB:"#a84d65",strokeWidth:2,strokeColor:"#eea8b7",bgColor:"#fff1f3",bgOpacity:1,borderRadius:24}},
+  {id:"classic",mode:"classic",name:"Classic outline",description:"High contrast with a familiar live-caption look.",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:36,sizeB:46,colorA:"#ffffff",colorB:"#ffe27a",strokeWidth:2,strokeColor:"#000000",bgColor:"#000000",bgOpacity:0.45,borderRadius:14}},
+  {id:"clean",mode:"classic",name:"Clean",description:"Lightweight text with a soft, compact panel.",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:600,sizeA:34,sizeB:42,colorA:"#ffffff",colorB:"#a7f3d0",strokeWidth:0.5,strokeColor:"#000000",bgColor:"#101820",bgOpacity:0.68,borderRadius:8}},
+  {id:"broadcast",mode:"classic",name:"Broadcast",description:"Bold color and a clear rounded backdrop.",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:800,sizeA:36,sizeB:44,colorA:"#ffffff",colorB:"#67e8f9",strokeWidth:1,strokeColor:"#07111d",bgColor:"#07111d",bgOpacity:0.86,borderRadius:20}},
+  {id:"cinema",mode:"classic",name:"Cinema",description:"Warm subtitles with a crisp dark outline.",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:38,sizeB:46,colorA:"#fff7ed",colorB:"#fbbf75",strokeWidth:3,strokeColor:"#17110d",bgColor:"#000000",bgOpacity:0,borderRadius:2}},
+  {id:"terminal",mode:"classic",name:"Terminal",description:"Square monospace lettering with a soft green glow.",cover:"static/skins/terminal/cover.png",values:{fontFamilyA:"Fusion Pixel 12px Mono zh-Hans",fontFamilyB:"Fusion Pixel 12px Mono zh-Hans",fontWeight:700,sizeA:40,sizeB:30,colorA:"#d8ffe8",colorB:"#d8ffe8",strokeWidth:0,strokeColor:"#07130f",bgColor:"#07130f",bgOpacity:0.92,borderRadius:8}},
+  {id:"comic-bubble",mode:"bubble",name:"Comic Bubble",description:"The built-in white comic speech bubble.",cover:"static/skins/comic-bubble/cover.png",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:900,sizeA:44,sizeB:32,colorA:"#000000",colorB:"#000000",strokeWidth:4.5,strokeColor:"#000000",bgColor:"#ffffff",bgOpacity:1,borderRadius:40}},
+  {id:"group-chat",mode:"bubble",name:"Group Chat Bubble",description:"The pale blue chat bubble with a group avatar.",cover:"static/skins/group-chat/cover.png",values:{fontFamilyA:"Microsoft YaHei",fontFamilyB:"Microsoft YaHei",fontWeight:700,sizeA:44,sizeB:32,colorA:"#172b48",colorB:"#172b48",strokeWidth:0,strokeColor:"#172b48",bgColor:"#edf4ff",bgOpacity:1,borderRadius:22}},
+  {id:"first-snow",mode:"bubble",name:"First Snow Letter",description:"An icy blue letter panel with soft snowy accents.",cover:"static/skins/first-snow/cover.webp",values:{fontFamilyA:"KN Maiyuan",fontFamilyB:"KN Maiyuan",fontWeight:700,sizeA:48,sizeB:34,colorA:"#253959",colorB:"#253959",strokeWidth:0,strokeColor:"#253959",bgColor:"#eff7ff",bgOpacity:1,borderRadius:18}},
+  {id:"honey-pudding",mode:"bubble",name:"Honey Pudding",description:"A warm custard panel with caramel edging.",cover:"static/skins/honey-pudding/cover.webp",values:{fontFamilyA:"KaiTi",fontFamilyB:"KaiTi",fontWeight:700,sizeA:48,sizeB:34,colorA:"#6c351b",colorB:"#6c351b",strokeWidth:0,strokeColor:"#fff0f1",bgColor:"#fff0c7",bgOpacity:1,borderRadius:24}},
+  {id:"mint-soda",mode:"bubble",name:"Mint Soda",description:"A fresh mint panel dotted with soda bubbles.",cover:"static/skins/mint-soda/cover.webp",values:{fontFamilyA:"Microsoft JhengHei",fontFamilyB:"Microsoft JhengHei",fontWeight:700,sizeA:48,sizeB:34,colorA:"#205847",colorB:"#205847",strokeWidth:0,strokeColor:"#fff0f1",bgColor:"#e5fbf2",bgOpacity:1,borderRadius:26}},
+  {id:"moon-letter",mode:"bubble",name:"Moonlit Letter",description:"A midnight blue letter panel with a golden moon.",cover:"static/skins/moon-letter/cover.webp",values:{fontFamilyA:"SimSun",fontFamilyB:"SimSun",fontWeight:700,sizeA:48,sizeB:34,colorA:"#f7e6bf",colorB:"#f7e6bf",strokeWidth:0,strokeColor:"#fff0f1",bgColor:"#182642",bgOpacity:1,borderRadius:12}},
+  {id:"sakura-story",mode:"bubble",name:"Sakura Story",description:"A soft pink panel with falling cherry blossoms.",cover:"static/skins/sakura-story/cover.webp",values:{fontFamilyA:"KN Maiyuan",fontFamilyB:"KN Maiyuan",fontWeight:700,sizeA:48,sizeB:34,colorA:"#662847",colorB:"#662847",strokeWidth:0,strokeColor:"#662847",bgColor:"#fff0f6",bgOpacity:1,borderRadius:28}},
+  {id:"starrail-protocol",mode:"bubble",name:"Starrail Protocol",description:"A deep-space panel traced with signal lines.",cover:"static/skins/starrail-protocol/cover.webp",values:{fontFamilyA:"KN Maiyuan",fontFamilyB:"KN Maiyuan",fontWeight:700,sizeA:48,sizeB:34,colorA:"#e7f3ff",colorB:"#e7f3ff",strokeWidth:0,strokeColor:"#151532",bgColor:"#151532",bgOpacity:1,borderRadius:8}},
+  {id:"strawberry-milk",mode:"bubble",name:"Strawberry Cream",description:"A creamy pink panel with a soft berry edge.",cover:"static/skins/strawberry-milk/cover.webp",values:{fontFamilyA:"KN Maiyuan",fontFamilyB:"KN Maiyuan",fontWeight:700,sizeA:48,sizeB:34,colorA:"#69283d",colorB:"#69283d",strokeWidth:0,strokeColor:"#fff0f1",bgColor:"#fff1f3",bgOpacity:1,borderRadius:24}},
 ];
 
-const FALLBACK_FONTS=["system-ui","Microsoft YaHei","Microsoft YaHei UI","DengXian","SimHei","SimSun","KaiTi","FangSong","Microsoft JhengHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei","Yu Gothic UI","Meiryo","MS Gothic","Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI","Arial","Tahoma","Verdana","Georgia","Times New Roman","Trebuchet MS","Impact","Consolas","Courier New"];
+const BUNDLED_FONTS=["KN Maiyuan","Fusion Pixel 12px Mono zh-Hans"];
+const FALLBACK_FONTS=["system-ui",...BUNDLED_FONTS,"Microsoft YaHei","Microsoft YaHei UI","DengXian","SimHei","SimSun","KaiTi","FangSong","Microsoft JhengHei","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","WenQuanYi Micro Hei","Yu Gothic UI","Meiryo","MS Gothic","Hiragino Kaku Gothic ProN","Noto Sans JP","Segoe UI","Arial","Tahoma","Verdana","Georgia","Times New Roman","Trebuchet MS","Impact","Consolas","Courier New"];
 const CUSTOM_FONT="__custom__";
 const panel=document.getElementById("caption-style-fields");
 const presetPanel=document.getElementById("caption-style-presets");
@@ -167,15 +168,25 @@ function renderPresets(){
     button.setAttribute("aria-pressed",String(style.presetId===preset.id));
     const sample=document.createElement("span");
     sample.className="preset-sample";
-    const source=document.createElement("span");
-    source.className="caption-source";
-    source.dataset.i18n="A live caption";
-    source.textContent=t("A live caption");
-    const translation=document.createElement("span");
-    translation.className="caption-translation";
-    translation.dataset.i18n="Translation sample";
-    translation.textContent=t("Translation sample");
-    sample.append(source,translation);
+    if(preset.cover){
+      sample.classList.add("has-cover");
+      const img=document.createElement("img");
+      img.className="preset-cover";
+      img.src=preset.cover;
+      img.alt="";
+      img.draggable=false;
+      sample.append(img);
+    }else{
+      const source=document.createElement("span");
+      source.className="caption-source";
+      source.dataset.i18n="A live caption";
+      source.textContent=t("A live caption");
+      const translation=document.createElement("span");
+      translation.className="caption-translation";
+      translation.dataset.i18n="Translation sample";
+      translation.textContent=t("Translation sample");
+      sample.append(source,translation);
+    }
     const name=document.createElement("strong");
     name.dataset.i18n=preset.name;
     name.textContent=t(preset.name);
@@ -313,7 +324,8 @@ fontLoad.addEventListener("click",async()=>{
       if(name&&!unique.has(name.toLocaleLowerCase()))unique.set(name.toLocaleLowerCase(),name);
     }
     const installed=[...unique.values()].sort((a,b)=>a.localeCompare(b));
-    fontNames=["system-ui",...installed.filter(name=>name.toLocaleLowerCase()!=="system-ui")];
+    const bundledLower=new Set(BUNDLED_FONTS.map(name=>name.toLocaleLowerCase()));
+    fontNames=["system-ui",...BUNDLED_FONTS,...installed.filter(name=>{const low=name.toLocaleLowerCase();return low!=="system-ui"&&!bundledLower.has(low);})];
     syncFontFields();
     status.textContent=t("Found {count} installed fonts.",{count:installed.length});
   }catch{

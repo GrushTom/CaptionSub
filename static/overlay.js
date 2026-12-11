@@ -1,4 +1,4 @@
-import { applyCaptionStyle } from "./caption-style.js";
+import { applyCaptionStyle, syncCaptionSkins } from "./caption-style.js";
 const stage=document.getElementById("stage");
 let timer;
 function render(data) {
@@ -19,8 +19,19 @@ function render(data) {
     }
     stage.append(card);
   }
-  const remaining=data.style.hideAfterSec*1000-(Date.now()-data.touched);
-  stage.classList.toggle("hidden",!data.segments.length || (data.style.hideAfterSec>0 && remaining<=0));
+  const preview=data.style.showA && data.preview?.text?data.preview:null;
+  if(preview) {
+    const card=document.createElement("div");card.className="seg caption-card caption-preview";
+    const background=document.createElement("div");background.className="caption-skin-background";background.setAttribute("aria-hidden","true");card.append(background);
+    const line=document.createElement("div");line.className="line a caption-source";
+    const span=document.createElement("span");span.textContent=preview.text;line.append(span);card.append(line);
+    stage.append(card);
+  }
+  const hasCaption=data.segments.length>0 || preview!==null;
+  syncCaptionSkins(stage);
+  const touched=preview?.touched??data.touched;
+  const remaining=data.style.hideAfterSec*1000-(Date.now()-touched);
+  stage.classList.toggle("hidden",!hasCaption || (data.style.hideAfterSec>0 && remaining<=0));
   if(data.style.hideAfterSec>0 && remaining>0)timer=setTimeout(()=>stage.classList.add("hidden"),remaining);
 }
 if(location.search==="?preview") {

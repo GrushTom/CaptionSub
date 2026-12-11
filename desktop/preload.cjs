@@ -10,6 +10,7 @@ const languages = (process.argv.find((a) => a.startsWith(LANGS_ARG)) ?? LANGS_AR
 contextBridge.exposeInMainWorld("livesub", {
   platform: process.platform,
   languages,
+  setTitleBarTheme: (theme) => ipcRenderer.send("titlebar-theme", theme),
   setClickThrough: (on) => ipcRenderer.send("click-through", Boolean(on)),
   // Also fires when the main process changes it (menu, overlay closed).
   onClickThrough: (fn) => ipcRenderer.on("click-through", (_e, on) => fn(on)),

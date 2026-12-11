@@ -4,6 +4,8 @@ CaptionSub modifications: Copyright (c) 2026 GrushTom.
 
 Based on livesub by nexustar (MIT); its original LICENSE is retained.
 Subtitle overlay CSS and style functions adapted from CaptionDuo by coolgenerator (MIT).
+Bubble and dialogue caption skins adapted from NowSub! by itorr (Apache-2.0).
+Bundled fonts under SIL Open Font License 1.1: KN Maiyuan (static/skins/fonts/KNMaiyuan-OFL.txt) and Fusion Pixel 12px Mono (static/skins/fonts/fusion-pixel-OFL.txt).
 
 MIT License
 

@@ -22,7 +22,29 @@ try{
  emit({type:'translation_revision',sid:0,rev:3});emit({type:'translation',sid:0,rev:3,text:'您好'});emit({type:'translation_done',sid:0,rev:3,ok:true});
  assert.equal((await snapshot()).segments[0].dst,'您好');
  emit({type:'prev_revised',sid:0,text:'修订'});assert.equal((await snapshot()).segments[0].dst,'修订');
+ emit({type:'transcript_preview',sid:1,text:'bon'});
+ emit({type:'transcript_preview',sid:1,text:'bonjour'});
+ let draft=await snapshot();
+ assert.equal(draft.segments.length,1);
+ assert.equal(draft.preview.id,1);
+ assert.equal(draft.preview.text,'bonjour');
+ emit({type:'preview_clear',sid:0});
+ assert.equal((await snapshot()).preview.text,'bonjour');
+ emit({type:'preview_clear',sid:1});
+ draft=await snapshot();
+ assert.equal(draft.preview,null);
+ assert.equal(draft.segments.length,1);
+ emit({type:'transcript_preview',sid:1,text:'good'});
+ emit({type:'transcript_replace',sid:1,text:'Good morning!'});
+ draft=await snapshot();
+ assert.equal(draft.preview,null);
+ assert.equal(draft.segments[1].src,'Good morning!');
+ emit({type:'transcript_preview',sid:1,text:'late draft'});
+ assert.equal((await snapshot()).preview,null);
+ emit({type:'transcript_preview',sid:2,text:'old session draft'});
  const old=emit;emit=overlay.session();old({type:'transcript',sid:10,text:'old session'});assert.equal((await snapshot()).segments.length,0);
+ old({type:'transcript_preview',sid:10,text:'old session update'});
+ assert.equal((await snapshot()).preview,null);
  for(let i=0;i<20;i++)emit({type:'transcript',sid:i,text:String(i)});
  assert.equal((await snapshot()).segments.length,6);
  const post=style=>fetch(base+'/api/overlay',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({style})});
@@ -40,5 +62,5 @@ try{
  emit=overlay.session();assert.equal((await snapshot()).translate,true);
  assert.equal((await fetch(base+'/api/overlay',{method:'POST',body:'{}'})).status,415);
  emit({type:'clear'});assert.equal((await snapshot()).segments.length,0);
- console.log('PASS: OBS token, snapshots/reconnect, transcript deltas/replacements, revision success/failure, stale sessions, bounded history, style validation, transcript-only flag and clear');
+ console.log('PASS: OBS token, snapshots/reconnect, transcript deltas/replacements, provisional lines, revision success/failure, stale sessions, bounded history, style validation, transcript-only flag and clear');
 }finally{server.closeAllConnections();await new Promise(r=>server.close(r));rmSync(dir,{recursive:true,force:true});}

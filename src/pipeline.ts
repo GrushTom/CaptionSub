@@ -201,6 +201,7 @@ export interface PipelineOpts {
   targetLang: string;
   sourceLang: string;
   allowedLanguages: string[];
+  obsCaptionMode: "filtered" | "preview";
   scene: string;
   glossary: string;
   asrBackend: string;
@@ -218,6 +219,7 @@ export class Pipeline {
   private readonly targetLang: string;
   private readonly sourceLang: string;
   private readonly allowedLanguages: string[];
+  private readonly obsCaptionMode: "filtered" | "preview";
   private readonly scene: string;
   private readonly glossary: string;
   private readonly asrBackend: string;
@@ -232,6 +234,7 @@ export class Pipeline {
   private readonly sentenceQueue = new AsyncQueue<[number, string, number] | null>();
   private history: Array<[string, string]> = [];
   private sentenceBuffer = "";
+  private preview: { sid: number; text: string; updatedAt: number } | null = null;
   // Last live line sent for onTranscriptUpdate, to skip no-op and empty-new-line sends.
   private liveSid = -1;
   private liveText = "";
@@ -271,6 +274,7 @@ export class Pipeline {
     this.targetLang = opts.targetLang;
     this.sourceLang = opts.sourceLang;
     this.allowedLanguages = opts.allowedLanguages;
+    this.obsCaptionMode = opts.obsCaptionMode;
     this.scene = opts.scene;
     this.glossary = opts.glossary;
     this.asrBackend = opts.asrBackend;
@@ -323,8 +327,8 @@ export class Pipeline {
   // backpressures the pipeline instead of growing ws's internal send queue
   // without bound, and async send errors resolve into the catch below rather
   // than escaping as socket 'error' events.
-  private async safeSendJson(obj: WsOut): Promise<void> {
-    this.onCaption?.(obj);
+  private async safeSendJson(obj: WsOut, publishToOverlay = true): Promise<void> {
+    if (publishToOverlay) this.onCaption?.(obj);
     try {
       if (this.clientWs.readyState === WebSocket.OPEN) {
         await wsSendAsync(this.clientWs, JSON.stringify(obj));
@@ -861,11 +865,14 @@ export class Pipeline {
                 this.sentenceBuffer += textConfirmed.slice(turnFed.length);
                 turnFed = textConfirmed;
                 if (/^\s/u.test(this.sentenceBuffer)) this.sentenceBuffer = this.sentenceBuffer.replace(/^\s+/u, "");
+                await this.updateTranscriptPreview(this.sentenceBuffer + stashPending);
                 await this.cutSentence(true, reportedLanguage);
               }
               const live = (this.sentenceBuffer + stashPending).replace(/^\s+/u, "");
               if (this.allowedLanguages.length === 0) {
                 await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: live });
+              } else {
+                await this.updateTranscriptPreview(live);
               }
               await this.maybeTriggerPartial();
             } else if (t === "conversation.item.input_audio_transcription.completed") {
@@ -878,7 +885,10 @@ export class Pipeline {
               this.lastChunkTime = 0;
               turnFed = "";
               if (sentence) {
+                await this.updateTranscriptPreview(sentence);
                 await this.acceptAndDispatchSentence(sentence, true, typeof evt.language === "string" ? evt.language : undefined);
+              } else {
+                await this.clearTranscriptPreview();
               }
             } else if (t === "session.finished") {
               return;
@@ -1081,10 +1091,14 @@ export class Pipeline {
           lastInterim = interim;
           lastInterimAt = monotonic();
           const target = interim.length - GEMINI_INTERIM_HOLDBACK_CHARS;
-          if (target > interimConsumed) {
-            const delta = interim.slice(interimConsumed, target);
-            interimConsumed = target;
-            await this.onTranscriptText(delta);
+          const commit = target > interimConsumed ? interim.slice(interimConsumed, target) : "";
+          if (commit) interimConsumed = target;
+          // Preview can display the reversible tail without feeding it into
+          // sentence cutting before Gemini has stabilized that part of the text.
+          if (this.allowedLanguages.length > 0) {
+            await this.onTranscriptUpdate(commit, interim.slice(interimConsumed));
+          } else if (commit) {
+            await this.onTranscriptText(commit);
           }
         }
         if (sc.turnComplete) {
@@ -1151,11 +1165,14 @@ export class Pipeline {
       this.sentenceBuffer = this.sentenceBuffer.replace(/^\s+/u, "");
     }
     this.lastChunkTime = now;
+    await this.updateTranscriptPreview(this.sentenceBuffer);
     // No boundary yet: live partial translation (anthropic/openai backends).
-    if (!(await this.cutSentence(false))) await this.maybeTriggerPartial();
+    const cut = await this.cutSentence(false);
+    if (cut) await this.updateTranscriptPreview(this.sentenceBuffer);
+    else await this.maybeTriggerPartial();
   }
 
-  // Committed text plus a provisional tail (qwen --stream-json). Sentence
+  // Committed text plus a provisional tail (Qwen and Gemini). Sentence
   // boundaries are taken from committed text only: the tail routinely ends in
   // a period that the next chunk takes back. The client shows both, replaced
   // wholesale on every update.
@@ -1167,6 +1184,7 @@ export class Pipeline {
       // Same leading-space strip as onTranscriptChunk (see the note there).
       if (/^\s/u.test(this.sentenceBuffer)) this.sentenceBuffer = this.sentenceBuffer.replace(/^\s+/u, "");
       this.lastChunkTime = now;
+      await this.updateTranscriptPreview(this.sentenceBuffer + tail);
       await this.cutSentence(true);
     }
     const live = (this.sentenceBuffer + tail).replace(/^\s+/u, "");
@@ -1175,6 +1193,8 @@ export class Pipeline {
       await this.safeSendJson({ type: "transcript_replace", sid, text: live });
       this.liveSid = sid;
       this.liveText = live;
+    } else if (this.allowedLanguages.length > 0) {
+      await this.updateTranscriptPreview(live);
     }
     // After a cut the rest of the buffer is a new sentence; translate it
     // now rather than at the next update, which is a chunk away.
@@ -1280,34 +1300,60 @@ export class Pipeline {
     this.sentenceBuffer = "";
     this.lastChunkTime = 0;
     if (rest) await this.acceptAndDispatchSentence(rest, false);
+    else await this.clearTranscriptPreview();
   }
 
   private async acceptAndDispatchSentence(sentence: string, syncClient: boolean, reportedLanguage?: string): Promise<void> {
     if (!recognitionLanguageAllowed(sentence, this.allowedLanguages, reportedLanguage)) {
       this.currentSegStart = monotonic();
       this.currentSegFirstChunk = 0;
+      await this.clearTranscriptPreview();
       return;
     }
-    if (this.allowedLanguages.length > 0 || syncClient) {
-      await this.safeSendJson({ type: "transcript_replace", sid: this.nextSid, text: sentence });
+    // The formal transcript replaces the preview in one client update.
+    this.preview = null;
+    await this.dispatchSentence(sentence, this.allowedLanguages.length > 0 || syncClient);
+  }
+
+  private async updateTranscriptPreview(text: string): Promise<void> {
+    if (this.allowedLanguages.length === 0) return;
+    const candidate = text.trim();
+    if (!candidate) {
+      await this.clearTranscriptPreview();
+      return;
     }
-    await this.dispatchSentence(sentence);
+    const sid = this.nextSid;
+    if (this.preview?.sid === sid && this.preview.text === candidate) return;
+    this.preview = { sid, text: candidate, updatedAt: monotonic() };
+    await this.safeSendJson(
+      { type: "transcript_preview", sid, text: candidate },
+      this.obsCaptionMode === "preview",
+    );
+  }
+
+  private async clearTranscriptPreview(): Promise<void> {
+    const preview = this.preview;
+    if (!preview) return;
+    this.preview = null;
+    await this.safeSendJson({ type: "preview_clear", sid: preview.sid }, this.obsCaptionMode === "preview");
   }
 
   private async idleFlushLoop(): Promise<void> {
     while (!this.stopRequested) {
       await sleep(0.5);
-      if (this.lastChunkTime === 0) continue;
-      if (!this.sentenceBuffer.trim()) continue;
-      const idle = monotonic() - this.lastChunkTime;
-      if (idle >= SENTENCE_IDLE_FLUSH_SEC) {
+      const now = monotonic();
+      const idle = this.lastChunkTime ? now - this.lastChunkTime : 0;
+      if (idle >= SENTENCE_IDLE_FLUSH_SEC && this.sentenceBuffer.trim()) {
         log.info(`idle flush: ${idle.toFixed(1)}s since last chunk, buffer=${JSON.stringify(this.sentenceBuffer.slice(0, 60))}`);
         await this.finalizePendingSentence();
+      }
+      if (this.preview && now - this.preview.updatedAt >= SENTENCE_IDLE_FLUSH_SEC) {
+        await this.clearTranscriptPreview();
       }
     }
   }
 
-  private async dispatchSentence(sentence: string): Promise<void> {
+  private async dispatchSentence(sentence: string, syncClient: boolean): Promise<void> {
     const now = monotonic();
     const sid = this.nextSid;
     this.nextSid += 1;
@@ -1328,6 +1374,7 @@ export class Pipeline {
     this.lastPartialTime = 0;
     this.lastPartialBufLen = 0;
     const rev = this.nextRev();
+    if (syncClient) await this.safeSendJson({ type: "transcript_replace", sid, text: sentence });
     await this.safeSendJson({ type: "transcript_done", sid });
     await this.safeSendJson({ type: "translation_start", sid });
     this.dispatchedAt.set(sid, now);

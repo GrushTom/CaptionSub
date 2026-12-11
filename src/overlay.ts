@@ -41,15 +41,26 @@ try {const saved=JSON.parse(readFileSync(file,"utf8"));style=validate(saved.styl
 function save() {mkdirSync(ROOT,{recursive:true});writeFileSync(file+".tmp",JSON.stringify({style,token},null,2));renameSync(file+".tmp",file);}
 save();
 type Segment = {id:number,src:string,dst:string,rev:number,pending:string|null};
-let segments: Segment[]=[], touched=0, generation=0, translate=true;
+let segments: Segment[]=[], preview: {id:number,text:string,touched:number}|null=null, touched=0, generation=0, translate=true;
 const clients=new Set<ServerResponse>();
-const snapshot=()=>({style,segments,touched,translate});
+const snapshot=()=>({style,segments,preview,touched,translate});
 function send(res:ServerResponse) {if(res.writableLength>262144) {res.destroy();clients.delete(res);return;}res.write(`data: ${JSON.stringify(snapshot())}\n\n`);}
 function broadcast(){for(const res of clients) send(res);}
 function publish(e:Record<string,unknown>) {
   const type=e.type;
-  if(type==="clear"){segments=[];touched=0;broadcast();return;}
+  if(type==="clear"){segments=[];preview=null;touched=0;broadcast();return;}
+  if(type==="preview_clear"){
+    if(preview?.id===e.sid){preview=null;broadcast();}
+    return;
+  }
+  if(type==="transcript_preview"){
+    if(typeof e.sid!=="number" || typeof e.text!=="string")return;
+    const newestSegmentId=segments.at(-1)?.id ?? -1;
+    if(e.sid<=newestSegmentId || (preview && e.sid<preview.id))return;
+    preview={id:e.sid,text:e.text.slice(-16000),touched:Date.now()};broadcast();return;
+  }
   if(!["transcript","transcript_replace","translation_revision","translation","translation_done","prev_revised"].includes(String(type)) || typeof e.sid!=="number") return;
+  if((type==="transcript" || type==="transcript_replace") && preview && e.sid>=preview.id)preview=null;
   let s=segments.find(s=>s.id===e.sid);
   if(!s){if(type!=="transcript" && type!=="transcript_replace")return;s={id:e.sid,src:"",dst:"",rev:0,pending:null};segments.push(s);segments=segments.slice(-6);}
   const text=typeof e.text==="string"?e.text:"";

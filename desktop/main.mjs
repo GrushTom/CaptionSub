@@ -214,7 +214,7 @@ function isOwnPage(url) {
 const TOOLBAR_HEIGHT = 46;
 function titleBarOptions() {
   if (process.platform === "darwin") return { titleBarStyle: "hidden", trafficLightPosition: { x: 14, y: 16 } };
-  return { titleBarStyle: "hidden", titleBarOverlay: { color: "#0a0a0a", symbolColor: "#999999", height: TOOLBAR_HEIGHT - 1 } };
+  return { titleBarStyle: "hidden", titleBarOverlay: { color: "#00000000", symbolColor: "#c0cbd4", height: TOOLBAR_HEIGHT - 1 } };
 }
 
 function createMainWindow() {
@@ -223,7 +223,7 @@ function createMainWindow() {
     minWidth: 360,
     minHeight: 160,
     title: "CaptionSub",
-    backgroundColor: "#0a0a0a",
+    backgroundColor: "#0d111a",
     ...titleBarOptions(),
     webPreferences: {
       preload: join(ROOT, "desktop", "preload.cjs"),
@@ -297,6 +297,11 @@ function setClickThrough(on) {
 ipcMain.on("click-through", (e, on) => {
   if (e.sender === mainWindow?.webContents) setClickThrough(on);
 });
+ipcMain.on("titlebar-theme", (e, theme) => {
+  if (e.sender !== mainWindow?.webContents || process.platform === "darwin") return;
+  if (theme !== "light" && theme !== "dark") return;
+  mainWindow.setTitleBarOverlay({ symbolColor: theme === "light" ? "#344055" : "#c0cbd4" });
+});
 ipcMain.on("open-config-dir", (e) => {
   if (e.sender === mainWindow?.webContents) openConfigDir();
 });
@@ -340,6 +345,7 @@ const CSP = [
   "frame-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
+  "font-src 'self'",
   "img-src 'self' data:",
   "connect-src 'self'",
   "manifest-src 'self'",

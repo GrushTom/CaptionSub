@@ -11,7 +11,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="CaptionSub">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="theme-color" content="#0a0a0a">
+  <meta name="theme-color" content="#0d111a">
   <link rel="manifest" href="static/manifest.json">
   <link rel="icon" type="image/svg+xml" href="static/logo.svg">
   <link rel="icon" type="image/png" sizes="192x192" href="static/icon-192.png">
@@ -21,6 +21,10 @@
 </head>
 <body>
   <div id="controls">
+    <div class="app-brand" aria-label="CaptionSub">
+      <img src="static/logo.svg" alt="" width="24" height="24">
+      <span>CaptionSub</span>
+    </div>
     <button id="toggle"><span class="icon">▶</span><span class="label"><span class="label-start">Start</span><span class="label-stop">Stop</span></span></button>
     <!-- Options can't hold SVG: the icon for the picked source sits over the
          select's left padding (app.js sets data-source). -->
@@ -50,16 +54,11 @@
         <option value="system" data-i18n>System audio</option>
       </select>
     </span>
-    <!-- The meter before the status: the status text changes length. -->
-    <div id="vu" title="audio level" data-i18n-title>
-      <div id="vu-fill"></div>
-    </div>
-    <span id="status">idle</span>
     <span class="spacer"></span>
     <span class="badge" id="badge-mic" title="last audio peak (0-32767)">peak —</span>
     <span class="badge" id="badge-asr" title="ASR session count">asr 0</span>
     <span class="badge" id="badge-translate" title="translations completed / pending">tr 0/0</span>
-    <button id="settings-toggle" class="secondary">
+    <button id="settings-toggle" class="secondary" aria-label="Settings" data-i18n-aria-label aria-expanded="false" aria-controls="settings-panel">
       <svg class="icon" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true"
            fill="none" stroke="currentColor">
         <circle cx="8" cy="8" r="4.3" stroke-width="1.4"/>
@@ -67,21 +66,30 @@
         <path stroke-width="2.2" d="M13 8H15M11.54 11.54L12.95 12.95M8 13V15M4.46 11.54L3.05 12.95M3 8H1M4.46 4.46L3.05 3.05M8 3V1M11.54 4.46L12.95 3.05"/>
       </svg><span class="label" data-i18n>Settings</span>
     </button>
+    <button id="theme-toggle" class="secondary icon-button" type="button" title="Switch to light theme" aria-label="Switch to light theme">
+      <svg class="theme-icon theme-icon-light" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+      </svg>
+      <svg class="theme-icon theme-icon-dark" viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z"/>
+      </svg>
+    </button>
     <!-- Only where Document Picture-in-Picture exists (Chrome / Edge), or
          in the desktop app. -->
-    <button id="pip" class="secondary" title="Show captions in an always-on-top window" data-i18n-title hidden>
+    <button id="pip" class="secondary" title="Show captions in an always-on-top window" data-i18n-title aria-label="Pop out" data-i18n-aria-label aria-pressed="false" hidden>
       <!-- The usual picture-in-picture glyph: a small window in a large one. -->
       <svg class="icon" viewBox="0 0 16 16" width="1em" height="1em" aria-hidden="true">
         <rect x="1.5" y="2.5" width="13" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.4"/>
         <rect x="8" y="8" width="5" height="4" rx="0.5" fill="currentColor"/>
       </svg><span class="label" data-i18n>Pop out</span>
     </button>
-    <button id="clear" class="secondary"><span class="icon">✕</span><span class="label" data-i18n>Clear</span></button>
+    <button id="clear" class="secondary" aria-label="Clear" data-i18n-aria-label><span class="icon" aria-hidden="true">✕</span><span class="label" data-i18n>Clear</span></button>
   </div>
 
   <div id="settings-panel" hidden>
    <div class="settings-form">
-    <button type="button" id="settings-close" title="Close" data-i18n-title>✕</button>
+    <button type="button" id="settings-close" title="Close" data-i18n-title aria-label="Close" data-i18n-aria-label>✕</button>
     <div class="settings-tabs" role="tablist">
       <button type="button" role="tab" data-tab="session" data-i18n>Session</button>
       <button type="button" role="tab" data-tab="backends" data-i18n>Backends</button>
@@ -140,7 +148,18 @@
         <label><input type="checkbox" value="Swedish"><span data-i18n>Swedish</span></label>
         <label><input type="checkbox" value="Ukrainian"><span data-i18n>Ukrainian</span></label>
       </div>
-      <p class="hint span2" data-i18n>Leave all unchecked to use the source language setting. Selected languages are checked before captions appear, so filtered captions wait for a sentence boundary.</p>
+      <p class="hint span2" data-i18n>Leave all unchecked to use the source language setting. With a filter active, the monitor shows live drafts, and each subtitle segment is checked before translation.</p>
+    </fieldset>
+    <fieldset class="row span2 language-filter-mode">
+      <legend data-i18n>OBS language filter output</legend>
+      <label class="choice-card">
+        <input type="radio" name="obs-caption-mode" value="filtered" checked>
+        <span><strong data-i18n>Only show captions that pass the language filter</strong><small data-i18n>Unconfirmed speech stays out of OBS. Captions appear after the sentence passes the language check.</small></span>
+      </label>
+      <label class="choice-card">
+        <input type="radio" name="obs-caption-mode" value="preview">
+        <span><strong data-i18n>Show live captions in OBS before language confirmation</strong><small data-i18n>Captions appear as speech is recognized and are removed if the language is not selected.</small></span>
+      </label>
     </fieldset>
     <div class="row">
       <label for="source-lang-select" data-i18n>Source language</label>
@@ -299,35 +318,62 @@
    </div>
   </div>
 
-  <div id="history"></div>
+  <div id="workspace">
+    <aside id="history-panel">
+      <div class="panel-heading">
+        <h2 data-i18n>Recent captions</h2>
+      </div>
+      <div id="history"></div>
+      <p class="history-empty" data-i18n>No captions yet</p>
+    </aside>
 
-  <!-- Before anything is captioned: setup steps or a short how-to (app.js). -->
-  <div id="welcome" hidden>
-    <div class="welcome-card"></div>
-  </div>
+    <main id="caption-workspace">
+      <div class="workspace-heading">
+        <h1 data-i18n>Caption monitor</h1>
+        <div class="connection-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status" role="status">idle</span>
+          <div id="vu" title="audio level" data-i18n-title><div id="vu-fill"></div></div>
+        </div>
+      </div>
 
-  <div id="caption-stack" class="caption-stage">
-    <div id="caption-prev" class="caption-zone caption-card prev" hidden>
-      <div class="caption-skin-background" aria-hidden="true"></div>
-      <div id="prev-transcript" class="line transcript caption-source"></div>
-      <div id="prev-translation" class="line translation caption-translation"></div>
-    </div>
-    <div id="caption-current" class="caption-zone caption-card live">
-      <div class="caption-skin-background" aria-hidden="true"></div>
-      <div id="transcript" class="line transcript caption-source"></div>
-      <div id="translation" class="line translation caption-translation"></div>
-      <div id="latest" class="line transcript caption-source latest" hidden></div>
-    </div>
-  </div>
-  <!-- Takes the caption stack's place while it is in the pop-out window. -->
-  <div id="pip-note" hidden>
-    <span data-i18n>Captions are in the pop-out window.</span>
-    <button type="button" class="secondary" id="pip-return" data-i18n>Bring back</button>
-    <!-- Desktop app only: clicks go through the overlay to what's below. -->
-    <label id="click-through-row" hidden>
-      <input id="click-through" type="checkbox">
-      <span data-i18n>Click-through</span>
-    </label>
+      <!-- Before anything is captioned: setup steps or a short how-to (app.js). -->
+      <div id="welcome" hidden>
+        <div class="welcome-card"></div>
+      </div>
+
+      <div class="caption-canvas">
+        <div id="caption-stack" class="caption-stage">
+          <div id="caption-prev" class="caption-zone caption-card prev" hidden>
+            <div class="caption-skin-background" aria-hidden="true"></div>
+            <div id="prev-transcript" class="line transcript caption-source"></div>
+            <div id="prev-translation" class="line translation caption-translation"></div>
+          </div>
+          <div id="caption-current" class="caption-zone caption-card live">
+            <div class="caption-skin-background" aria-hidden="true"></div>
+            <div id="transcript" class="line transcript caption-source"></div>
+            <div id="translation" class="line translation caption-translation"></div>
+            <div id="latest" class="line transcript caption-source latest" hidden></div>
+          </div>
+          <div id="caption-draft" class="caption-zone caption-card draft" hidden>
+            <div class="caption-skin-background" aria-hidden="true"></div>
+            <div class="draft-label"><span class="draft-pulse"></span><span data-i18n>Recognizing</span></div>
+            <div class="line transcript caption-source"><span id="draft-transcript"></span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Takes the caption stack's place while it is in the pop-out window. -->
+      <div id="pip-note" hidden>
+        <span data-i18n>Captions are in the pop-out window.</span>
+        <button type="button" class="secondary" id="pip-return" data-i18n>Bring back</button>
+        <!-- Desktop app only: clicks go through the overlay to what's below. -->
+        <label id="click-through-row" hidden>
+          <input id="click-through" type="checkbox">
+          <span data-i18n>Click-through</span>
+        </label>
+      </div>
+    </main>
   </div>
 
   <script src="static/app.js" type="module"></script>
