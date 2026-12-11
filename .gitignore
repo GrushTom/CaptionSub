@@ -8,6 +8,7 @@ release/
 .npm-cache/
 .playwright-cli/
 .task-npm-cache/
+/.overlay-test-*/
 captionsub-overlay.json*
 
 asr-smoke.wav
